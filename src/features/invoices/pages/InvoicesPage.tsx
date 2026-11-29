@@ -206,7 +206,7 @@ export default function InvoicesPage() {
               <DialogTitle>Invoice PDF not available yet</DialogTitle>
               <DialogDescription>
                 {downloadNotice.number} can&apos;t be downloaded because PDF generation doesn&apos;t exist yet. When it does, ormitech-api will
-                render and sign the file and `invoiceApi.downloadUrl` will return a short-lived link — the Admin only follows it.
+                render and sign the file and the Admin will only follow its link.
               </DialogDescription>
             </DialogHeader>
             <div className="flex justify-end">

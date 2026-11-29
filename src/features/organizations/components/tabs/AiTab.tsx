@@ -8,19 +8,28 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { aiConfigurationSchema, type AiConfigurationFormValues } from '@/features/organizations/schemas';
 import type { ResolvedEntitlements } from '@/types/entitlements';
 import type { Organization } from '@/types/organization';
 
-/** Placeholder model options. No AI provider is called from the Admin — ormitech-api owns that in a later phase. */
-const MODEL_OPTIONS = [
-  { value: 'none', label: 'Not set' },
-  { value: 'ormitech-default', label: 'OrmiTech Default' },
-  { value: 'ormitech-advanced', label: 'OrmiTech Advanced' },
-];
+const ORIGIN_LABELS: Record<string, string> = {
+  business_information: 'Business information',
+  rules_digest: 'Rules found in a long business information (automatic)',
+  product_pdf: 'Product PDF',
+  file_manager: 'File Manager document',
+  lesson: 'Taught in AI Train',
+  document: 'Uploaded document',
+};
+const originLabel = (source: Organization['ai']['knowledgeSources'][number]): string => (source.origin ? ORIGIN_LABELS[source.origin] ?? source.origin : source.type);
+
+/** "12 sources: 9 ready, 2 off, 1 failed" so a long list can be read at a glance. */
+function summarizeSources(sources: Organization['ai']['knowledgeSources']): string {
+  const count = (status: string) => sources.filter((source) => source.status === status).length;
+  const parts = [`${count('ready')} ready`, `${count('disabled')} off`, `${count('failed')} failed`, `${count('pending')} waiting`].filter((part) => !part.startsWith('0 '));
+  return `${sources.length} source${sources.length === 1 ? '' : 's'}${parts.length > 0 ? `: ${parts.join(', ')}` : ''}`;
+}
 
 export function AiTab({
   organization,
@@ -179,41 +188,24 @@ export function AiTab({
       <div className="space-y-4">
         <Card>
           <CardHeader>
-            <CardTitle>Model & prompt</CardTitle>
+            <CardTitle>Model & instructions</CardTitle>
             <CardDescription>
-              Configuration placeholders. The Admin records what this tenant should use; ormitech-api is what actually talks to a provider.
+              The model that answers, and the instructions this workspace’s owner wrote (including what AI Train added). The platform’s own instructions sit above these under AI Gateway &amp; Models.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5">
-              <Label htmlFor="ai-model">Model</Label>
-              <Controller
-                control={control}
-                name="model"
-                render={({ field }) => (
-                  <Select
-                    value={field.value ?? 'none'}
-                    disabled={disabled || !advancedEntitled}
-                    onValueChange={(value) => field.onChange(value === 'none' ? null : value)}
-                  >
-                    <SelectTrigger id="ai-model">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {MODEL_OPTIONS.map((option) => (
-                        <SelectItem key={option.value} value={option.value}>
-                          {option.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              {!advancedEntitled && <p className="text-xs text-muted-foreground">Model selection requires the Advanced AI feature.</p>}
+              <Label>Answering model</Label>
+              <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm text-foreground">
+                {organization.ai.model ?? 'Not set'}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                The same for every workspace: it is the platform’s Model 1, chosen under AI Gateway &amp; Models. A workspace does not pick a model.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="ai-prompt">System prompt</Label>
+              <Label htmlFor="ai-prompt">Workspace instructions</Label>
               <Textarea id="ai-prompt" rows={6} disabled={disabled || !advancedEntitled} {...register('systemPrompt')} />
               {formState.errors.systemPrompt && <p className="text-xs text-destructive">{formState.errors.systemPrompt.message}</p>}
             </div>
@@ -223,29 +215,31 @@ export function AiTab({
         <Card>
           <CardHeader>
             <CardTitle>Knowledge sources</CardTitle>
-            <CardDescription>What the AI is allowed to draw on. Ingestion is owned by ormitech-api.</CardDescription>
+            <CardDescription>What the AI reads for this workspace, and whether the owner switched a file off. Read-only: the owner changes it in their dashboard.</CardDescription>
           </CardHeader>
           <CardContent>
             {organization.ai.knowledgeSources.length === 0 ? (
-              <EmptyState
-                className="border-0 py-8"
-                title="No knowledge sources"
-                description="Once ormitech-api supports knowledge ingestion, sources configured for this tenant appear here."
-              />
+              <EmptyState className="border-0 py-8" title="No knowledge sources" description="This workspace has not given the AI any document, product PDF or long business information yet." />
             ) : (
-              <ul className="space-y-2">
-                {organization.ai.knowledgeSources.map((source) => (
-                  <li key={source.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm text-foreground">{source.label}</p>
-                      <p className="text-xs capitalize text-muted-foreground">{source.type}</p>
-                    </div>
-                    <Badge variant={source.status === 'ready' ? 'success' : source.status === 'failed' ? 'destructive' : 'warning'}>
-                      {source.status}
-                    </Badge>
-                  </li>
-                ))}
-              </ul>
+              <>
+                <p className="mb-3 text-xs text-muted-foreground">{summarizeSources(organization.ai.knowledgeSources)}</p>
+                <ul className="space-y-2">
+                  {organization.ai.knowledgeSources.map((source) => (
+                    <li key={source.id} className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
+                      <div className="min-w-0">
+                        <p className="truncate text-sm text-foreground">{source.label}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {originLabel(source)}
+                          {typeof source.chunkCount === 'number' && source.status !== 'failed' ? ` · ${source.chunkCount} piece${source.chunkCount === 1 ? '' : 's'}` : ''}
+                        </p>
+                      </div>
+                      <Badge variant={source.status === 'ready' ? 'success' : source.status === 'failed' ? 'destructive' : source.status === 'disabled' ? 'secondary' : 'warning'}>
+                        {source.status === 'disabled' ? 'Off' : source.status}
+                      </Badge>
+                    </li>
+                  ))}
+                </ul>
+              </>
             )}
           </CardContent>
         </Card>

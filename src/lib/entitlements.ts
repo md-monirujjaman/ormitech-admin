@@ -64,7 +64,8 @@ export function resolveEntitlements(
 ): ResolvedEntitlements {
   const features: Record<FeatureKey, ResolvedToggle> = {};
   for (const definition of catalog.features) {
-    const planValue = plan?.features[definition.key] ?? false;
+    // A workspace whose plan has no row yet is not locked out by the API (a plan nobody configured leaves every feature on), so it is shown as it is.
+    const planValue = plan ? (plan.features[definition.key] ?? false) : true;
     const override = overrides.features[definition.key];
     features[definition.key] =
       override === undefined
@@ -74,7 +75,7 @@ export function resolveEntitlements(
 
   const channels: Record<ChannelKey, ResolvedToggle> = {};
   for (const definition of catalog.channels) {
-    const planValue = plan?.channels[definition.key] ?? false;
+    const planValue = plan ? (plan.channels[definition.key] ?? false) : true;
     const override = overrides.channels[definition.key];
     channels[definition.key] =
       override === undefined
@@ -172,4 +173,10 @@ export function diffEntitlements(
     losses: all.filter((entry) => entry.direction === 'loss'),
     hasChanges: all.length > 0,
   };
+}
+
+/** An organization stores its plan as the plan slug; plans are listed by id. Accept either so the lookup never silently misses. */
+export function findPlan(plans: Plan[], reference: string | undefined): Plan | undefined {
+  if (!reference) return undefined;
+  return plans.find((candidate) => candidate.id === reference) ?? plans.find((candidate) => candidate.slug === reference);
 }
