@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { ArrowUpDown, Ban, Building2, CheckCircle2, Eye, MoreHorizontal, Pencil, Plus, Repeat } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
@@ -28,7 +28,7 @@ import {
 } from '@/features/organizations/hooks';
 import { useOrganizationEntitlements } from '@/features/organizations/useEntitlements';
 import { usePermissions } from '@/hooks/usePermissions';
-import { formatLimit, resolveEntitlements } from '@/lib/entitlements';
+import { findPlan, formatLimit, resolveEntitlements } from '@/lib/entitlements';
 import { ROUTES } from '@/lib/constants';
 import type { OrganizationFormValues } from '@/features/organizations/schemas';
 import type { Organization, OrganizationListParams, TenantStatus } from '@/types/organization';
@@ -68,7 +68,6 @@ export default function OrganizationsPage() {
   const assignPlan = useAssignPlan(planChangeFor?.id ?? '');
   const setStatusMutation = useSetOrganizationStatus(statusChange?.organization.id ?? '');
 
-  const planName = useMemo(() => new Map(plans.map((plan) => [plan.id, plan.name])), [plans]);
 
   const resetToFirstPage = <T,>(setter: (value: T) => void) => (value: T) => {
     setter(value);
@@ -221,7 +220,7 @@ export default function OrganizationsPage() {
               </TableHeader>
               <TableBody>
                 {(data?.items ?? []).map((organization) => {
-                  const plan = plans.find((candidate) => candidate.id === organization.planId);
+                  const plan = findPlan(plans, organization.planId);
                   const resolved = resolveEntitlements(plan, organization.overrides, catalog);
                   const enabledChannels = catalog.channels.filter((definition) => resolved.channels[definition.key]?.enabled);
                   const messageLimit = resolved.limits.monthly_messages?.limit ?? { kind: 'disabled' as const };
@@ -239,7 +238,7 @@ export default function OrganizationsPage() {
                         <p className="text-sm text-foreground">{organization.ownerName}</p>
                         <p className="text-xs text-muted-foreground">{organization.ownerEmail}</p>
                       </TableCell>
-                      <TableCell className="text-sm text-foreground">{planName.get(organization.planId) ?? '—'}</TableCell>
+                      <TableCell className="text-sm text-foreground">{findPlan(plans, organization.planId)?.name ?? '—'}</TableCell>
                       <TableCell>
                         <TenantStatusBadge status={organization.status} />
                       </TableCell>
@@ -346,7 +345,7 @@ export default function OrganizationsPage() {
           open
           onOpenChange={(open) => !open && setPlanChangeFor(null)}
           organization={planChangeFor}
-          currentPlan={plans.find((plan) => plan.id === planChangeFor.planId)}
+          currentPlan={findPlan(plans, planChangeFor.planId)}
           plans={plans}
           catalog={catalog}
           isPending={assignPlan.isPending}

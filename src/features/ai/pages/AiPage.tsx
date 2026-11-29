@@ -10,7 +10,7 @@ import { useCatalog } from '@/features/catalog/hooks';
 import { useOrganizations } from '@/features/organizations/hooks';
 import { usePlans } from '@/features/plans/hooks';
 import { ROUTES } from '@/lib/constants';
-import { formatLimit, resolveEntitlements } from '@/lib/entitlements';
+import { findPlan, formatLimit, resolveEntitlements } from '@/lib/entitlements';
 
 const SUMMARY_PAGE_SIZE = 100;
 
@@ -18,8 +18,8 @@ const SUMMARY_PAGE_SIZE = 100;
  * Platform-wide AI configuration overview. Per-organization settings (model, prompt, knowledge sources, limits)
  * live on each organization's AI tab; this page shows where AI stands across tenants.
  *
- * No AI provider is connected from the Admin — model and prompt are configuration recorded for ormitech-api to
- * act on in a later phase.
+ * Models, routing and the platform's instructions are under AI Gateway & Models; this page only shows where AI is switched
+ * on across workspaces.
  */
 export default function AiPage() {
   const { catalog, isLoading, isError } = useCatalog();
@@ -49,7 +49,7 @@ export default function AiPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI Configuration"
-        description="How AI is configured across tenants. Model, prompt and knowledge settings are per organization."
+        description="How AI is configured across tenants. Which model answers and the platform’s instructions are under AI Gateway & Models; each workspace’s own instructions and knowledge are on its AI tab."
       />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
@@ -96,7 +96,7 @@ export default function AiPage() {
             </TableHeader>
             <TableBody>
               {organizations.map((organization) => {
-                const plan = plans.find((candidate) => candidate.id === organization.planId);
+                const plan = findPlan(plans, organization.planId);
                 const resolved = resolveEntitlements(plan, organization.overrides, catalog);
                 const entitled = resolved.features.ai_bot?.enabled ?? false;
 

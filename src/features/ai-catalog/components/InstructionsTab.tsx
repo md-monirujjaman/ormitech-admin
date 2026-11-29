@@ -64,7 +64,7 @@ export function InstructionsTab({ canWrite, notify }: { canWrite: boolean; notif
         </div>
         <p className="text-sm text-muted-foreground">
           Written here and applied to every workspace; only super admins can see or change them. In a customer reply the order is: the fixed safety rules (they cannot be changed here and always win), then the main instruction, then the instruction of the model that answers, then the
-          business data, then the workspace’s own instructions. The workspace keeps its single instruction box in its own AI settings. An empty box means none.
+          business data, then the workspace’s own instructions. The workspace keeps its single instruction box in its own AI settings. An empty box means none. Model 4 (off-topic chat) gets the main instruction, its own instruction, the workspace’s instructions and the business basics (name, address, hours), and never the products, prices or orders; a message it finds to be about the business is answered by the business model instead. A picture or voice message is read by Model 2 with its own instruction and the workspace’s instructions.
         </p>
       </Card>
 

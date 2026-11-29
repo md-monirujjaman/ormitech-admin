@@ -41,11 +41,11 @@ export function PlanChangeDialog({
   isPending: boolean;
   onConfirm: (planId: string) => void;
 }) {
-  const [targetPlanId, setTargetPlanId] = useState(organization.planId);
+  const [targetPlanId, setTargetPlanId] = useState(currentPlan?.id ?? organization.planId);
 
   useEffect(() => {
-    if (open) setTargetPlanId(organization.planId);
-  }, [open, organization.planId]);
+    if (open) setTargetPlanId(currentPlan?.id ?? organization.planId);
+  }, [open, organization.planId, currentPlan?.id]);
 
   const targetPlan = plans.find((plan) => plan.id === targetPlanId);
 
@@ -55,7 +55,7 @@ export function PlanChangeDialog({
     return diffEntitlements(current, next, catalog);
   }, [currentPlan, targetPlan, organization.overrides, catalog]);
 
-  const unchanged = targetPlanId === organization.planId;
+  const unchanged = targetPlanId === (currentPlan?.id ?? organization.planId);
   const priceChanged =
     Boolean(currentPlan && targetPlan) &&
     (currentPlan!.price !== targetPlan!.price || currentPlan!.billingInterval !== targetPlan!.billingInterval);

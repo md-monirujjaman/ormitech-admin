@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { useCatalog, type Catalog } from '@/features/catalog/hooks';
 import { usePlans } from '@/features/plans/hooks';
-import { resolveEntitlements } from '@/lib/entitlements';
+import { findPlan, resolveEntitlements } from '@/lib/entitlements';
 import type { Organization } from '@/types/organization';
 import type { Plan } from '@/types/plan';
 import type { ResolvedEntitlements } from '@/types/entitlements';
@@ -20,7 +20,7 @@ export function useOrganizationEntitlements(organization: Organization | null | 
   const { catalog, isLoading: catalogLoading } = useCatalog();
   const plansQuery = usePlans();
   const plans = useMemo(() => plansQuery.data ?? [], [plansQuery.data]);
-  const plan = plans.find((candidate) => candidate.id === organization?.planId);
+  const plan = findPlan(plans, organization?.planId);
 
   const resolved = useMemo(
     () => resolveEntitlements(plan, organization?.overrides ?? { features: {}, channels: {}, limits: {} }, catalog),

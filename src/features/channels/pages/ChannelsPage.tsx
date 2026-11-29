@@ -7,7 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useCatalog } from '@/features/catalog/hooks';
 import { useOrganizations } from '@/features/organizations/hooks';
 import { usePlans } from '@/features/plans/hooks';
-import { resolveEntitlements } from '@/lib/entitlements';
+import { findPlan, resolveEntitlements } from '@/lib/entitlements';
 import type { ChannelConnectionStatus } from '@/types/catalog';
 
 /** One page of organizations is enough to summarize entitlement across the platform without a request per tenant. */
@@ -51,7 +51,7 @@ export default function ChannelsPage() {
         {catalog.channels.map((channel) => {
           const includedInPlans = plans.filter((plan) => plan.channels[channel.key]);
           const entitled = organizations.filter((organization) => {
-            const plan = plans.find((candidate) => candidate.id === organization.planId);
+            const plan = findPlan(plans, organization.planId);
             const resolved = resolveEntitlements(plan, organization.overrides, catalog);
             return resolved.channels[channel.key]?.enabled;
           });
@@ -131,7 +131,7 @@ export default function ChannelsPage() {
             </TableHeader>
             <TableBody>
               {organizations.map((organization) => {
-                const plan = plans.find((candidate) => candidate.id === organization.planId);
+                const plan = findPlan(plans, organization.planId);
                 const resolved = resolveEntitlements(plan, organization.overrides, catalog);
                 return (
                   <TableRow key={organization.id}>
