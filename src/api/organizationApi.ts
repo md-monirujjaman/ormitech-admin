@@ -1,3 +1,4 @@
+import { aiApi } from './aiApi';
 import { axiosClient } from './axiosClient';
 import type { Paginated } from '@/types/api';
 import { DISABLED } from '@/types/entitlements';
@@ -146,7 +147,15 @@ export const organizationApi = {
   get: async (id: string): Promise<Organization> => {
     const detail = await unwrap<ApiOrganizationDetail>(axiosClient.get(`/admin/organizations/${id}`));
     const owner = detail.members.find((member) => member.role === 'owner');
-    return fromApi(detail, owner);
+    const organization = fromApi(detail, owner);
+    // The detail endpoint carries no AI settings: they live on /ai. Without this the AI tab shows placeholders
+    // (limits Disabled, no model, no knowledge) and saving would write those placeholders back.
+    try {
+      const ai = await aiApi.get(id);
+      return { ...organization, ai: { ...organization.ai, ...ai } };
+    } catch {
+      return organization;
+    }
   },
 
   /** No endpoint: an organization is created by its own owner signing up. */

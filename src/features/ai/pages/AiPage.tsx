@@ -115,9 +115,9 @@ export default function AiPage() {
                     <TableCell>{organization.ai.aiEnabled ? <Bot className="size-4 text-success" aria-label="Enabled" /> : <span className="text-xs text-muted-foreground">Off</span>}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{organization.ai.aiBotEnabled ? 'On' : 'Off'}</TableCell>
                     <TableCell className="text-sm text-muted-foreground">{organization.ai.humanHandoverEnabled ? 'On' : 'Off'}</TableCell>
-                    <TableCell className="text-sm text-foreground">{formatLimit(organization.ai.conversationLimit)}</TableCell>
-                    <TableCell className="text-sm text-foreground">{formatLimit(organization.ai.messageLimit)}</TableCell>
-                    <TableCell className="text-sm text-muted-foreground">{organization.ai.model ?? 'Not set'}</TableCell>
+                    <TableCell className="text-sm text-foreground">{formatLimit(resolved.limits.ai_conversations?.limit ?? organization.ai.conversationLimit)}</TableCell>
+                    <TableCell className="text-sm text-foreground">{formatLimit(resolved.limits.ai_messages?.limit ?? organization.ai.messageLimit)}</TableCell>
+                    <TableCell className="text-sm text-muted-foreground">{organization.ai.model ?? 'Platform routing'}</TableCell>
                   </TableRow>
                 );
               })}
