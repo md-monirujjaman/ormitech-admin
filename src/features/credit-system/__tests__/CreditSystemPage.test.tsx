@@ -119,7 +119,7 @@ describe('where the page is in the admin', () => {
   });
 
   it('is titled after itself, and lights only its own entry', () => {
-    expect(findNavMeta(ROUTES.aiCreditSystem)).toEqual({ title: 'Credit System', section: 'Product' });
+    expect(findNavMeta(ROUTES.aiCreditSystem)).toEqual({ title: 'Credit System', section: 'AI Management' });
     expect(findNavMeta(ROUTES.aiProviders).title).toBe('AI Gateway & Models');
     expect(hasNestedNavItem(ROUTES.ai)).toBe(true);
     expect(hasNestedNavItem(ROUTES.aiCreditSystem)).toBe(false);

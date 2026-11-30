@@ -114,3 +114,39 @@ describe('Navigation', () => {
     expect(hrefs).toContain(ROUTES.users);
   });
 });
+
+describe('Sidebar structure', () => {
+  const items = NAV_SECTIONS.flatMap((section) => section.items);
+
+  it('has the eleven planned sections, in order', () => {
+    expect(NAV_SECTIONS.map((section) => section.label)).toEqual([
+      'Overview',
+      'Customers',
+      'Product Management',
+      'AI Management',
+      'Billing & Finance',
+      'Content Management',
+      'Platform & Infrastructure',
+      'Security & Access',
+      'Support Center',
+      'Communication',
+      'Settings',
+    ]);
+  });
+
+  it('marks every entry without a page as Soon, under /soon/, and never a real entry', () => {
+    const soon = items.filter((item) => item.soon);
+    expect(soon.length).toBeGreaterThan(0);
+    for (const item of soon) {
+      expect(item.href.startsWith('/soon/')).toBe(true);
+      expect(item.badge).toBe('Soon');
+      expect(item.permission).toBeUndefined();
+    }
+    for (const item of items.filter((entry) => !entry.soon)) expect(item.href.startsWith('/soon/')).toBe(false);
+  });
+
+  it('gives every entry its own address', () => {
+    const hrefs = items.map((item) => item.href);
+    expect(new Set(hrefs).size).toBe(hrefs.length);
+  });
+});
