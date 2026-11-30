@@ -116,7 +116,7 @@ describe('the product updates page', () => {
 
 describe('product updates in the admin app', () => {
   it('has a nav entry and a route, and is open to content admins and super admins', () => {
-    expect(findNavMeta(ROUTES.productUpdates)).toEqual({ title: 'Product Updates', section: 'Content' });
+    expect(findNavMeta(ROUTES.productUpdates)).toEqual({ title: 'Product Updates', section: 'Content Management' });
     const roles = Object.fromEntries(ROLE_DEFINITIONS.map((role) => [role.name, role.permissions]));
     expect(roles.SUPER_ADMIN).toContain('productupdates.write');
     expect(roles.CONTENT_ADMIN).toEqual(expect.arrayContaining(['productupdates.read', 'productupdates.write']));
