@@ -17,6 +17,7 @@ export const queryKeys = {
   },
   dashboard: {
     stats: ['dashboard', 'stats'] as const,
+    overview: (range: string) => ['dashboard', 'overview', range] as const,
   },
   catalog: {
     features: ['catalog', 'features'] as const,
@@ -31,6 +32,11 @@ export const queryKeys = {
     all: ['admins'] as const,
     list: (params: AdminListParams) => ['admins', 'list', params] as const,
     roles: ['admins', 'roles'] as const,
+  },
+  adminSessions: ['admin-sessions'] as const,
+  platformUsers: {
+    all: ['platform-users'] as const,
+    list: (params: unknown) => ['platform-users', 'list', params] as const,
   },
   auditLogs: {
     all: ['audit-logs'] as const,

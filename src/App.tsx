@@ -9,10 +9,15 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } },
 });
 
-/** Applies the persisted/system theme to <html class="dark">. The inline script in index.html does this once,
+/** Applies the persisted/system theme to <html class="dark"> and the accent to <html data-accent>. The inline script in index.html does this once,
  * pre-paint, on load; this effect keeps it in sync afterwards (toggling in the UI, OS theme changes). */
 function useThemeSync() {
   const theme = useUIStore((state) => state.theme);
+  const accent = useUIStore((state) => state.accent);
+
+  useEffect(() => {
+    document.documentElement.dataset.accent = accent;
+  }, [accent]);
 
   useEffect(() => {
     const root = document.documentElement;

@@ -1,0 +1,69 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, expect, it, vi, type Mock } from 'vitest';
+import { axiosClient } from '@/api/axiosClient';
+import type { DashboardOverview } from '@/api/dashboardApi';
+import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
+import Overview from '@/pages/Overview';
+
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+// jsdom has no ResizeObserver, which Recharts' ResponsiveContainer needs.
+vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
+const http = axiosClient as unknown as Record<'get', Mock>;
+
+const overview = (overrides: Partial<DashboardOverview> = {}): DashboardOverview => ({
+  range: '30d',
+  totalOrganizations: { value: 25, change: 12 },
+  activeOrganizations: { value: 21, change: null },
+  totalUsers: { value: 23, change: -3.4 },
+  totalConversations: { value: 90, change: 0 },
+  totalCustomers: { value: 93, change: null },
+  organizationsGrowth: [{ month: '2026-10', added: 2, total: 23 }, { month: '2026-11', added: 2, total: 25 }],
+  messagesByDay: [{ day: '2026-11-29', total: 10, ai: 4 }, { day: '2026-11-30', total: 6, ai: 3 }],
+  planDistribution: [{ plan: 'pro', count: 20 }, { plan: 'free', count: 5 }],
+  ...overrides,
+});
+
+const renderOverview = () => renderWithClient(<MemoryRouter><Overview /></MemoryRouter>);
+
+describe('Platform overview', () => {
+  it('asks the overview endpoint for the default 30 day range and shows the counts and trends it returns', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    renderOverview();
+
+    expect(await screen.findByText('Total Organizations')).toBeTruthy();
+    expect(http.get).toHaveBeenCalledWith('/admin/dashboard/overview', { params: { range: '30d' } });
+    expect(screen.getByText('25')).toBeTruthy();
+    expect(screen.getByText('+12%')).toBeTruthy();
+    expect(screen.getByText('-3.4%')).toBeTruthy();
+    expect(screen.getByText('0%')).toBeTruthy();
+    // Two figures have no earlier period to compare with: no trend is drawn for them.
+    expect(screen.getAllByText(/^[+-]?\d+(\.\d+)?%$/)).toHaveLength(3);
+  });
+
+  it('asks again with the range the administrator picks', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    renderOverview();
+    await screen.findByText('Total Organizations');
+
+    await userEvent.click(screen.getByRole('combobox', { name: 'Date range' }));
+    await userEvent.click(await screen.findByRole('option', { name: 'Last 7 Days' }));
+
+    await waitFor(() => expect(http.get).toHaveBeenCalledWith('/admin/dashboard/overview', { params: { range: '7d' } }));
+  });
+
+  it('says so, instead of drawing an empty chart, when a range has no messages', async () => {
+    http.get.mockResolvedValue(ok(overview({ messagesByDay: [{ day: '2026-11-30', total: 0, ai: 0 }] })));
+    renderOverview();
+
+    expect((await screen.findAllByText('Nothing in this range')).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('shows the API error and a retry when the overview cannot be loaded', async () => {
+    http.get.mockRejectedValue(apiFailure(500, 'Boom'));
+    renderOverview();
+
+    expect(await screen.findByText("Couldn't load the platform overview")).toBeTruthy();
+  });
+});

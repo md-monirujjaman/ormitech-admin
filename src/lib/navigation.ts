@@ -1,19 +1,14 @@
 import {
   Activity,
-  Bell,
-  Blocks,
   Bot,
   BrainCircuit,
   BookOpen,
   Building2,
   CreditCard,
   Coins,
-  Flag,
   HardDrive,
   KeyRound,
   LayoutDashboard,
-  LifeBuoy,
-  ListTodo,
   Mail,
   GraduationCap,
   Headset,
@@ -22,12 +17,10 @@ import {
   Newspaper,
   Package,
   Tag,
-  Plug,
   Radio,
   Receipt,
   ScrollText,
-  Settings,
-  ShieldAlert,
+  ShoppingBag,
   Sparkles,
   Target,
   TrendingUp,
@@ -35,7 +28,6 @@ import {
   UserPlus,
   Users,
   Wallet,
-  Webhook,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/constants';
 import type { NavSection } from '@/types/navigation';
@@ -51,6 +43,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Organizations', href: ROUTES.organizations, icon: Building2, permission: 'organizations.read' },
       { label: 'Users', href: ROUTES.users, icon: Users, permission: 'users.read' },
       { label: 'Conversations', href: ROUTES.conversations, icon: MessageSquare, permission: 'conversations.read' },
+      { label: 'Orders', href: ROUTES.orders, icon: ShoppingBag, permission: 'conversations.read' },
       { label: 'Leads', href: ROUTES.leads, icon: UserPlus, permission: 'leads.read' },
     ],
   },
@@ -91,11 +84,7 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Platform',
     items: [
-      { label: 'API', href: ROUTES.api, icon: Plug, permission: 'api.read' },
-      { label: 'Webhooks', href: ROUTES.webhooks, icon: Webhook, permission: 'webhooks.read' },
-      { label: 'Integrations', href: ROUTES.integrations, icon: Blocks, permission: 'integrations.read' },
       { label: 'System Health', href: ROUTES.systemHealth, icon: Activity, permission: 'system.read' },
-      { label: 'Jobs / Queues', href: ROUTES.jobs, icon: ListTodo, permission: 'jobs.read' },
     ],
   },
   {
@@ -104,16 +93,12 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Admin Users', href: ROUTES.adminUsers, icon: UserCog, permission: 'admin_users.read' },
       { label: 'Roles & Permissions', href: ROUTES.roles, icon: KeyRound, permission: 'roles.read' },
       { label: 'Audit Logs', href: ROUTES.auditLogs, icon: ScrollText, permission: 'audit.read' },
-      { label: 'Security Events', href: ROUTES.securityEvents, icon: ShieldAlert, permission: 'security.read' },
     ],
   },
   {
     label: 'Settings',
     items: [
-      { label: 'Platform Settings', href: ROUTES.settings, icon: Settings, permission: 'settings.read' },
       { label: 'Email', href: ROUTES.email, icon: Mail, permission: 'email.read' },
-      { label: 'Notifications', href: ROUTES.notifications, icon: Bell, permission: 'notifications.read' },
-      { label: 'Feature Flags', href: ROUTES.featureFlags, icon: Flag, permission: 'feature_flags.read' },
     ],
   },
   {
@@ -122,10 +107,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Support Desk', href: ROUTES.fastSupport, icon: Headset, permission: 'fastsupport.use' },
       { label: 'Moderators', href: ROUTES.fastSupportModerators, icon: UserCog, permission: 'fastsupport.moderators' },
     ],
-  },
-  {
-    label: 'Support',
-    items: [{ label: 'Support Tickets', href: ROUTES.support, icon: LifeBuoy, permission: 'support.read' }],
   },
 ];
 

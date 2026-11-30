@@ -3,6 +3,23 @@ import { queryKeys } from '@/lib/queryKeys';
 import type { AdminListParams, CreateAdminInput, UpdateAdminInput } from '@/types/auth';
 import { adminsApi } from './adminsApi';
 
+export function useAdminSessions() {
+  return useQuery({
+    queryKey: queryKeys.adminSessions,
+    queryFn: () => adminsApi.sessions(),
+    // Who is signed in right now: a stale list is the thing this screen exists to avoid.
+    staleTime: 0,
+  });
+}
+
+export function useEndAdminSession() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminsApi.endSession(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.adminSessions }),
+  });
+}
+
 export function useAdmins(params: AdminListParams) {
   return useQuery({
     queryKey: queryKeys.admins.list(params),
