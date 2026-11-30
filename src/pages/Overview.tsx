@@ -1,156 +1,159 @@
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Activity, BarChart3 } from 'lucide-react';
-import { dashboardApi } from '@/api/dashboardApi';
+import { Activity, BarChart3, CalendarDays } from 'lucide-react';
+import { dashboardApi, type DashboardFigure, type DashboardRange } from '@/api/dashboardApi';
 import { RecentActivity } from '@/features/audit-logs/components/RecentActivity';
-import { isMockDataSource } from '@/api/dataSource';
-import { MockDataNotice } from '@/components/shared/MockDataNotice';
-import { ActivityFeed } from '@/components/dashboard/ActivityFeed';
 import { StatCard } from '@/components/dashboard/StatCard';
-import { SystemStatusGrid } from '@/components/dashboard/SystemStatusGrid';
-import {
-  AiUsageChart,
-  ApiUsageChart,
-  MessagesVolumeChart,
-  OrganizationsGrowthChart,
-  SubscriptionDistributionChart,
-} from '@/components/dashboard/charts';
+import { AiUsageChart, MessagesVolumeChart, OrganizationsGrowthChart, SubscriptionDistributionChart } from '@/components/dashboard/charts';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { apiErrorMessage } from '@/lib/apiError';
-import { DASHBOARD_STATS, SYSTEM_STATUSES } from '@/lib/mockDashboardData';
 import { queryKeys } from '@/lib/queryKeys';
+import { useAuthStore } from '@/store/authStore';
 import type { DashboardStat } from '@/types/admin';
 
 const COUNT = new Intl.NumberFormat();
 
+const RANGES: { value: DashboardRange; label: string; days: number }[] = [
+  { value: '7d', label: 'Last 7 Days', days: 7 },
+  { value: '30d', label: 'Last 30 Days', days: 30 },
+  { value: '90d', label: 'Last 90 Days', days: 90 },
+];
+
+/** `12` -> `+12%`, `-3.4` -> `-3.4%`. No change figure at all when the API has nothing to compare with. */
+function stat(id: string, label: string, figure: DashboardFigure): DashboardStat {
+  const base = { id, label, value: COUNT.format(figure.value) };
+  if (figure.change === null) return base;
+  const direction = figure.change > 0 ? 'up' : figure.change < 0 ? 'down' : 'flat';
+  return { ...base, change: { value: `${figure.change > 0 ? '+' : ''}${figure.change}%`, direction } };
+}
+
 /**
- * The platform overview.
- *
- * Against the real API the five counts come from `GET /admin/dashboard/stats`, which counts across every
- * tenant through the platform role. They carry no `change`: a percentage needs a figure from last month and
- * nothing stores one, so showing a trend would mean inventing the comparison.
- *
- * The charts and the two feeds below them are a different matter. Their series — organizations per month,
- * messages per day, AI usage, subscription mix, API requests, recent activity, service health — have no
- * endpoint and no table behind them yet. On the fixture source they render the fixtures, as they always have.
- * Against the API they say there is no history rather than drawing one, because a chart is read as a fact
- * about the business and these would be read as the wrong fact.
+ * The platform overview. Every number and every chart comes from `GET /admin/dashboard/overview`, counted from the tables for the chosen
+ * range; a trend appears only when the range before it has something to compare with. Nothing is drawn from fixtures.
  */
 export default function Overview() {
-  const statsQuery = useQuery({
-    queryKey: queryKeys.dashboard.stats,
-    queryFn: () => dashboardApi.stats(),
-    // The fixture source has its own numbers; this request would 404 against nothing in mock mode.
-    enabled: !isMockDataSource,
-  });
+  const adminName = useAuthStore((state) => state.admin?.name?.split(' ')[0] ?? 'Admin');
+  const [range, setRange] = useState<DashboardRange>('30d');
+  const rangeInfo = RANGES.find((item) => item.value === range) ?? { value: '30d', label: 'Last 30 Days', days: 30 };
+  const query = useQuery({ queryKey: queryKeys.dashboard.overview(range), queryFn: () => dashboardApi.overview(range), placeholderData: (previous) => previous });
+  const data = query.data;
 
-  const liveStats: DashboardStat[] = statsQuery.data
+  const stats: DashboardStat[] = data
     ? [
-        { id: 'total-organizations', label: 'Total Organizations', value: COUNT.format(statsQuery.data.totalOrganizations) },
-        { id: 'active-organizations', label: 'Active Organizations', value: COUNT.format(statsQuery.data.activeOrganizations) },
-        { id: 'total-users', label: 'Total Users', value: COUNT.format(statsQuery.data.totalUsers) },
-        { id: 'total-conversations', label: 'Conversations', value: COUNT.format(statsQuery.data.totalConversations) },
-        { id: 'total-customers', label: 'Customers', value: COUNT.format(statsQuery.data.totalCustomers) },
+        stat('total-organizations', 'Total Organizations', data.totalOrganizations),
+        stat('active-organizations', 'Active Organizations', data.activeOrganizations),
+        stat('total-users', 'Total Users', data.totalUsers),
+        stat('total-conversations', 'Conversations', data.totalConversations),
+        stat('total-customers', 'Customers', data.totalCustomers),
       ]
     : [];
 
+  const messageTotal = data?.messagesByDay.reduce((sum, day) => sum + day.total, 0) ?? 0;
+  const aiTotal = data?.messagesByDay.reduce((sum, day) => sum + day.ai, 0) ?? 0;
+  const planTotal = data?.planDistribution.reduce((sum, plan) => sum + plan.count, 0) ?? 0;
+
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">Platform overview</h2>
+          <span className="mb-2 inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-xs font-medium text-foreground">
+            <span className="size-1.5 rounded-full bg-primary shadow-[0_0_8px_var(--primary)]" aria-hidden />
+            Welcome back, {adminName}!
+          </span>
+          <h2 className="text-3xl font-bold tracking-tight text-foreground">
+            Platform <span className="text-primary">Overview</span>
+          </h2>
           <p className="text-sm text-muted-foreground">Snapshot across every OrmiTech organization and system.</p>
         </div>
-        <MockDataNotice />
+        <Select value={range} onValueChange={(value) => setRange(value as DashboardRange)}>
+          <SelectTrigger className="w-44" aria-label="Date range">
+            <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {RANGES.map((item) => (
+              <SelectItem key={item.value} value={item.value}>
+                {item.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
-      {isMockDataSource ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {DASHBOARD_STATS.map((stat) => (
-            <StatCard key={stat.id} stat={stat} />
-          ))}
-        </div>
-      ) : statsQuery.isError ? (
-        <ErrorState
-          title="Couldn't load platform statistics"
-          description={apiErrorMessage(statsQuery.error, 'The OrmiTech API refused the request.')}
-          onRetry={() => statsQuery.refetch()}
-        />
-      ) : statsQuery.isLoading ? (
+      {query.isError && !data ? (
+        <ErrorState title="Couldn't load the platform overview" description={apiErrorMessage(query.error, 'The OrmiTech API refused the request.')} onRetry={() => query.refetch()} />
+      ) : !data ? (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           {Array.from({ length: 5 }).map((_, index) => (
-            <Skeleton key={index} className="h-24 w-full" />
+            <Skeleton key={index} className="h-28 w-full" />
           ))}
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          {liveStats.map((stat) => (
-            <StatCard key={stat.id} stat={stat} />
-          ))}
-        </div>
+        <>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            {stats.map((item) => (
+              <StatCard key={item.id} stat={item} />
+            ))}
+          </div>
+          <p className="-mt-3 text-xs text-muted-foreground">
+            Trend = added in the {rangeInfo.label.toLowerCase()} compared with the {rangeInfo.days} days before. No trend is shown until there is an earlier period to compare.
+          </p>
+
+          <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>Organizations growth</CardTitle>
+                <CardDescription>New and total organizations, last 8 months.</CardDescription>
+              </CardHeader>
+              <CardContent>
+                <OrganizationsGrowthChart data={data.organizationsGrowth} />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Messages volume</CardTitle>
+                <CardDescription>
+                  {COUNT.format(messageTotal)} messages across all channels, {rangeInfo.label.toLowerCase()}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>{messageTotal === 0 ? <NoData /> : <MessagesVolumeChart data={data.messagesByDay} />}</CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>AI usage</CardTitle>
+                <CardDescription>
+                  {COUNT.format(aiTotal)} replies sent by the AI, {rangeInfo.label.toLowerCase()}.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>{aiTotal === 0 ? <NoData /> : <AiUsageChart data={data.messagesByDay} />}</CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>Plan distribution</CardTitle>
+                <CardDescription>{COUNT.format(planTotal)} organizations by the plan they are on.</CardDescription>
+              </CardHeader>
+              <CardContent>{planTotal === 0 ? <NoData /> : <SubscriptionDistributionChart data={data.planDistribution} />}</CardContent>
+            </Card>
+          </div>
+        </>
       )}
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle>Organizations growth</CardTitle>
-            <CardDescription>New and cumulative organizations, last 8 months.</CardDescription>
-          </CardHeader>
-          <CardContent>{isMockDataSource ? <OrganizationsGrowthChart /> : <NoHistory />}</CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Messages volume</CardTitle>
-            <CardDescription>Messages processed across all channels, last 7 days.</CardDescription>
-          </CardHeader>
-          <CardContent>{isMockDataSource ? <MessagesVolumeChart /> : <NoHistory />}</CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>AI usage</CardTitle>
-            <CardDescription>AI-handled conversations, last 7 days.</CardDescription>
-          </CardHeader>
-          <CardContent>{isMockDataSource ? <AiUsageChart /> : <NoHistory />}</CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Subscription distribution</CardTitle>
-            <CardDescription>Active subscriptions by plan.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {isMockDataSource ? (
-              <SubscriptionDistributionChart />
-            ) : (
-              <NoHistory description="No subscriptions yet. Customer billing is not implemented, so nothing is subscribed." />
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>API usage</CardTitle>
-          <CardDescription>Requests across the platform, by hour (UTC).</CardDescription>
-        </CardHeader>
-        <CardContent>{isMockDataSource ? <ApiUsageChart /> : <NoHistory />}</CardContent>
-      </Card>
-
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
             <CardTitle>Recent activity</CardTitle>
-            <CardDescription>
-              {isMockDataSource ? 'Latest events across the platform.' : 'What administrators did, newest first.'}
-            </CardDescription>
+            <CardDescription>What administrators did, newest first.</CardDescription>
           </CardHeader>
           <CardContent>
             {/* The audit trail is the one activity the platform records; nothing stores customer-side events. */}
-            {isMockDataSource ? <ActivityFeed /> : <RecentActivity />}
+            <RecentActivity />
           </CardContent>
         </Card>
 
@@ -160,15 +163,7 @@ export default function Overview() {
             <CardDescription>Live service health — see System Health for details.</CardDescription>
           </CardHeader>
           <CardContent>
-            {isMockDataSource ? (
-              <SystemStatusGrid statuses={SYSTEM_STATUSES} />
-            ) : (
-              <EmptyState
-                icon={Activity}
-                title="No health endpoint yet"
-                description="ormitech-api does not expose service health to the panel."
-              />
-            )}
+            <EmptyState icon={Activity} title="Open System Health" description="Redis, the queues and the job outbox are on the System Health page." />
           </CardContent>
         </Card>
       </div>
@@ -176,12 +171,6 @@ export default function Overview() {
   );
 }
 
-function NoHistory({ description }: { description?: string } = {}) {
-  return (
-    <EmptyState
-      icon={BarChart3}
-      title="No historical data yet"
-      description={description ?? 'Nothing records this series yet, so there is no history to chart.'}
-    />
-  );
+function NoData() {
+  return <EmptyState icon={BarChart3} title="Nothing in this range" description="No records fall inside the chosen range." />;
 }

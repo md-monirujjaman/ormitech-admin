@@ -23,7 +23,25 @@ export interface AdminRoleOption {
   description: string;
 }
 
+/** One signed-in device, from `GET /admin/sessions`. `current` is the session making the request. */
+export interface AdminSession {
+  id: string;
+  adminId: string;
+  adminName: string;
+  adminEmail: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  createdAt: string;
+  lastSeenAt: string;
+  expiresAt: string;
+  current: boolean;
+}
+
 export const adminsApi = {
+  sessions: () => unwrap<AdminSession[]>(axiosClient.get('/admin/sessions')),
+
+  endSession: (id: string) => unwrap<{ ended: true }>(axiosClient.delete(`/admin/sessions/${id}`)),
+
   list: (params: AdminListParams) => unwrap<AdminPage>(axiosClient.get('/admin/admins', { params })),
 
   roles: () => unwrap<AdminRoleOption[]>(axiosClient.get('/admin/admins/roles')),

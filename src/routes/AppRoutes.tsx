@@ -15,6 +15,8 @@ import { ProtectedRoute } from '@/routes/ProtectedRoute';
 // Route-level code splitting: the login screen shouldn't pay for Recharts, tables or the entitlement editors.
 const Overview = lazy(() => import('@/pages/Overview'));
 const ServerHealth = lazy(() => import('@/pages/ServerHealth'));
+const UsersPage = lazy(() => import('@/features/platform-users/pages/UsersPage'));
+const OrdersPage = lazy(() => import('@/features/platform-orders/pages/OrdersPage'));
 const OrganizationsPage = lazy(() => import('@/features/organizations/pages/OrganizationsPage'));
 const OrganizationDetailPage = lazy(() => import('@/features/organizations/pages/OrganizationDetailPage'));
 const PlansPage = lazy(() => import('@/features/plans/pages/PlansPage'));
@@ -56,6 +58,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.dashboard,
   ROUTES.systemHealth,
   ROUTES.organizations,
+  ROUTES.users,
+  ROUTES.orders,
   ROUTES.plans,
   ROUTES.features,
   ROUTES.channels,
@@ -195,6 +199,28 @@ export function AppRoutes() {
               <AdminRoute permission="conversations.read">
                 <Lazy label="Loading conversation…">
                   <ConversationDetailPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.orders}
+            element={
+              <AdminRoute permission="conversations.read">
+                <Lazy label="Loading orders…">
+                  <OrdersPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.users}
+            element={
+              <AdminRoute permission="users.read">
+                <Lazy label="Loading users…">
+                  <UsersPage />
                 </Lazy>
               </AdminRoute>
             }

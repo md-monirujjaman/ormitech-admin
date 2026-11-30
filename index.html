@@ -14,7 +14,9 @@
       (function () {
         try {
           var raw = localStorage.getItem('ormitech-admin-ui');
-          var theme = raw ? JSON.parse(raw).state.theme : 'system';
+          var state = raw ? JSON.parse(raw).state : {};
+          var theme = state.theme || 'system';
+          document.documentElement.dataset.accent = state.accent === 'blue' ? 'blue' : 'red';
           var isDark = theme === 'dark' || (theme !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
           document.documentElement.classList.toggle('dark', isDark);
         } catch (_) {

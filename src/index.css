@@ -57,60 +57,176 @@
   --glass-page: #f4f4f5;
   --glass-glow-red: rgba(225, 0, 50, 0.14);
   --glass-glow-black: rgba(0, 0, 0, 0.07);
+
+  /* Accent glow colours (login edge, focus halos) and the sidebar glass, per accent theme. */
+  --glow: #e10032;
+  --glow-2: #8b5cf6;
+  --chart-2: #71717a;
+  --chart-3: #a1a1aa;
+  --chart-4: #d4d4d8;
+  --sidebar-glass-top: rgba(10, 10, 10, 0.97);
+  --sidebar-glass-bottom: rgba(10, 10, 10, 0.94);
 }
 
 .dark {
-  --background: #09090b;
+  --background: #08090d;
   --foreground: #fafafa;
 
-  --card: #131316;
+  --card: #15151d;
   --card-foreground: #fafafa;
 
-  --popover: #131316;
+  --popover: #15151d;
   --popover-foreground: #fafafa;
 
-  --primary: #ff2d55;
+  --primary: #ff174f;
   --primary-foreground: #ffffff;
 
-  --secondary: #1f1f23;
+  --secondary: #1e1e27;
   --secondary-foreground: #fafafa;
 
-  --muted: #1f1f23;
+  --muted: #1e1e27;
   --muted-foreground: #a1a1aa;
 
-  --accent: #1f1f23;
+  --accent: #1e1e27;
   --accent-foreground: #fafafa;
 
   --destructive: #ef4444;
   --destructive-foreground: #ffffff;
 
-  --success: #22c55e;
+  --success: #4ade80;
   --warning: #f59e0b;
 
-  --border: #232327;
-  --input: #232327;
-  --ring: #ff2d55;
+  --border: #38313b;
+  --input: #38313b;
+  --ring: #ff174f;
 
-  --sidebar: #09090b;
+  --sidebar: #08090d;
   --sidebar-foreground: #d4d4d8;
-  --sidebar-primary: #ff2d55;
+  --sidebar-primary: #ff174f;
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #1a1a1d;
   --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: #1f1f23;
-  --sidebar-ring: #ff2d55;
+  --sidebar-border: #2a2530;
+  --sidebar-ring: #ff174f;
 
-  --glass-bg: rgba(24, 24, 27, 0.55);
-  --glass-bg-strong: rgba(16, 16, 19, 0.86);
-  --glass-border: rgba(255, 255, 255, 0.1);
+  --glass-bg: rgba(21, 21, 29, 0.6);
+  --glass-bg-strong: rgba(14, 14, 20, 0.88);
+  --glass-border: rgba(255, 23, 79, 0.2);
   --glass-highlight: rgba(255, 255, 255, 0.08);
   --glass-shadow: 0 10px 40px -14px rgba(0, 0, 0, 0.7);
   --glass-hover: rgba(255, 255, 255, 0.06);
   --glass-field: rgba(255, 255, 255, 0.05);
   --glass-scrim: rgba(0, 0, 0, 0.55);
-  --glass-page: #09090b;
-  --glass-glow-red: rgba(255, 45, 85, 0.13);
+  --glass-page: #08090d;
+  --glass-glow-red: rgba(255, 23, 79, 0.16);
   --glass-glow-black: rgba(255, 255, 255, 0.03);
+  --glow: #ff174f;
+  --glow-2: #8b5cf6;
+  --chart-2: #a1a1aa;
+  --chart-3: #71717a;
+  --chart-4: #3f3f46;
+  --sidebar-glass-top: rgba(8, 9, 13, 0.92);
+  --sidebar-glass-bottom: rgba(8, 9, 13, 0.85);
+}
+
+
+/*
+ * Blue accent. Selected with <html data-accent="blue">; red is the default and needs no attribute. The light block comes first and
+ * the dark block (higher specificity) re-sets every token the light block sets, so the two never leak into each other.
+ * The `[data-accent] .dark` form also covers a nested `.dark` wrapper such as the sign-in screen.
+ */
+[data-accent='blue'] {
+  --background: #f5f8ff;
+  --foreground: #0a1224;
+  --card: #ffffff;
+  --card-foreground: #0a1224;
+  --popover: #ffffff;
+  --popover-foreground: #0a1224;
+  --primary: #006bff;
+  --primary-foreground: #ffffff;
+  --secondary: #eaf1fd;
+  --secondary-foreground: #0a1224;
+  --muted: #eaf1fd;
+  --muted-foreground: #5b6b85;
+  --accent: #eaf1fd;
+  --accent-foreground: #0a1224;
+  --success: #16a34a;
+  --warning: #d97706;
+  --border: #d9e4f5;
+  --input: #d9e4f5;
+  --ring: #006bff;
+  --sidebar: #050b18;
+  --sidebar-foreground: #dbe6f7;
+  --sidebar-primary: #008cff;
+  --sidebar-accent: #101b30;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #14233d;
+  --sidebar-ring: #008cff;
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-strong: rgba(255, 255, 255, 0.88);
+  --glass-border: rgba(0, 107, 255, 0.16);
+  --glass-highlight: rgba(255, 255, 255, 0.8);
+  --glass-shadow: 0 8px 30px -14px rgba(0, 60, 160, 0.28);
+  --glass-hover: rgba(0, 107, 255, 0.06);
+  --glass-field: rgba(255, 255, 255, 0.6);
+  --glass-scrim: rgba(5, 11, 24, 0.4);
+  --glass-page: #eef4ff;
+  --glass-glow-red: rgba(0, 107, 255, 0.15);
+  --glass-glow-black: rgba(0, 200, 255, 0.1);
+  --glow: #006bff;
+  --glow-2: #00c8ff;
+  --chart-2: #00c8ff;
+  --chart-3: #8aa4cc;
+  --chart-4: #cbd8ee;
+  --sidebar-glass-top: rgba(5, 11, 24, 0.98);
+  --sidebar-glass-bottom: rgba(8, 18, 38, 0.95);
+}
+[data-accent='blue'].dark,
+[data-accent='blue'] .dark {
+  --background: #050b18;
+  --foreground: #f8fafc;
+  --card: #101b30;
+  --card-foreground: #f8fafc;
+  --popover: #0c1527;
+  --popover-foreground: #f8fafc;
+  --primary: #008cff;
+  --primary-foreground: #ffffff;
+  --secondary: #14233d;
+  --secondary-foreground: #f8fafc;
+  --muted: #14233d;
+  --muted-foreground: #93a8c9;
+  --accent: #14233d;
+  --accent-foreground: #f8fafc;
+  --success: #4ade80;
+  --warning: #f59e0b;
+  --border: #1d3355;
+  --input: #1d3355;
+  --ring: #008cff;
+  --sidebar: #050b18;
+  --sidebar-foreground: #cfdcf2;
+  --sidebar-primary: #008cff;
+  --sidebar-accent: #101b30;
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: #14233d;
+  --sidebar-ring: #008cff;
+  --glass-bg: rgba(16, 27, 48, 0.6);
+  --glass-bg-strong: rgba(10, 18, 36, 0.88);
+  --glass-border: rgba(40, 90, 156, 0.55);
+  --glass-highlight: rgba(120, 190, 255, 0.1);
+  --glass-shadow: 0 10px 40px -14px rgba(0, 0, 0, 0.75);
+  --glass-hover: rgba(0, 140, 255, 0.1);
+  --glass-field: rgba(255, 255, 255, 0.05);
+  --glass-scrim: rgba(2, 6, 14, 0.62);
+  --glass-page: #050b18;
+  --glass-glow-red: rgba(0, 140, 255, 0.2);
+  --glass-glow-black: rgba(0, 200, 255, 0.07);
+  --glow: #00c8ff;
+  --glow-2: #006bff;
+  --chart-2: #00c8ff;
+  --chart-3: #285a9c;
+  --chart-4: #1d3355;
+  --sidebar-glass-top: rgba(5, 11, 24, 0.94);
+  --sidebar-glass-bottom: rgba(8, 18, 38, 0.88);
 }
 
 @theme inline {
@@ -135,6 +251,8 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-warning: var(--warning);
+  --color-glow: var(--glow);
+  --color-glow-2: var(--glow-2);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -177,6 +295,14 @@
     radial-gradient(48rem 36rem at -8% 108%, var(--glass-glow-black), transparent 58%);
   background-attachment: fixed;
 }
+/* Dark mode only: two faint diagonal light beams across the page, in the accent colour. */
+.dark .glass-app {
+  background-image:
+    radial-gradient(60rem 38rem at 88% -12%, var(--glass-glow-red), transparent 62%),
+    radial-gradient(48rem 36rem at -8% 108%, var(--glass-glow-black), transparent 58%),
+    linear-gradient(115deg, transparent 36%, color-mix(in srgb, var(--primary) 8%, transparent) 45%, transparent 53%),
+    linear-gradient(115deg, transparent 60%, color-mix(in srgb, var(--primary) 5%, transparent) 67%, transparent 74%);
+}
 .glass,
 .glass-strong,
 .glass-sidebar,
@@ -186,8 +312,17 @@
   border-color: var(--glass-border);
 }
 .glass {
-  background: var(--glass-bg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 7%, transparent), transparent 55%), var(--glass-bg);
   box-shadow: inset 0 1px 0 var(--glass-highlight), var(--glass-shadow);
+}
+/* Dark mode: a thin accent edge and a soft glow around every card, like the reference design. */
+.dark .glass {
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 13%, transparent), transparent 58%), var(--glass-bg);
+  box-shadow:
+    inset 0 1px 0 var(--glass-highlight),
+    0 0 0 1px color-mix(in srgb, var(--primary) 16%, transparent),
+    0 0 30px -12px color-mix(in srgb, var(--primary) 50%, transparent),
+    var(--glass-shadow);
 }
 .glass-strong {
   --glass-blur: 24px;
@@ -202,9 +337,9 @@
 /* The sidebar stays black: black glass with a white hairline and a faint inner light. */
 .glass-sidebar {
   --glass-blur: 22px;
-  background: linear-gradient(180deg, rgba(10, 10, 10, 0.9), rgba(10, 10, 10, 0.82));
+  background: linear-gradient(180deg, var(--sidebar-glass-top), var(--sidebar-glass-bottom));
   border-color: rgba(255, 255, 255, 0.08);
-  box-shadow: inset -1px 0 0 rgba(255, 255, 255, 0.05), 8px 0 40px -24px rgba(0, 0, 0, 0.6);
+  box-shadow: inset -1px 0 0 color-mix(in srgb, var(--sidebar-primary) 22%, transparent), 8px 0 40px -24px rgba(0, 0, 0, 0.6);
 }
 .glass-overlay {
   background: var(--glass-scrim);
@@ -217,6 +352,11 @@
   box-shadow: inset 0 1px 0 var(--glass-highlight);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
+}
+/* An icon laid over a glass input (a search icon) would be painted under the input's blurred layer. */
+:is(.glass-app, [data-glass-surface]) .relative > svg.absolute {
+  z-index: 1;
+  pointer-events: none;
 }
 :is(.glass-app, [data-glass-surface]) :is(input, textarea):focus-visible {
   border-color: color-mix(in srgb, var(--primary) 60%, transparent);
@@ -233,6 +373,7 @@
   background-color: var(--glass-hover);
 }
 :is(.glass-app, [data-glass-surface]) button[data-variant='default'] {
+  background-image: linear-gradient(180deg, color-mix(in srgb, var(--primary) 86%, white), var(--primary));
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 6px 18px -8px color-mix(in srgb, var(--primary) 70%, transparent);
 }
 :is(.glass-app, [data-glass-surface]) tbody tr:hover {

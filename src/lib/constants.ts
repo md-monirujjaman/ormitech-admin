@@ -27,6 +27,7 @@ export const ROUTES = {
   organizations: '/organizations',
   users: '/users',
   conversations: '/conversations',
+  orders: '/orders',
   leads: '/leads',
 
   plans: '/plans',
@@ -54,25 +55,16 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
-  api: '/api',
-  webhooks: '/webhooks',
-  integrations: '/integrations',
   systemHealth: '/system-health',
-  jobs: '/jobs',
 
   adminUsers: '/admin-users',
   roles: '/roles',
   auditLogs: '/audit-logs',
-  securityEvents: '/security-events',
 
-  settings: '/settings',
   email: '/email',
   /** One template's editor: `/email/templates/<key>`. */
   emailTemplate: '/email/templates',
-  notifications: '/notifications',
-  featureFlags: '/feature-flags',
 
-  support: '/support',
   fastSupport: '/fast-support',
   fastSupportModerators: '/fast-support/moderators',
 } as const;
