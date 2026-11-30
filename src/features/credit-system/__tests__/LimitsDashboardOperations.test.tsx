@@ -13,14 +13,22 @@ import { dashboard, limitsList, limitsRow, operation } from './fixtures';
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 const input = (label: string) => screen.getByLabelText(label) as HTMLInputElement;
+const WORKSPACE = '018f0000-0000-7000-8000-000000000001';
+/** Picks a workspace the way an administrator does: type part of the name, press Find, choose it. */
+async function pickWorkspace() {
+  http.get.mockImplementation(async (path: string) => (path === '/admin/ai/credit-budget/search' ? ok([{ id: WORKSPACE, name: 'Fixture Shop', slug: 'fixture-shop', plan: 'starter' }]) : ok(limitsList([]))));
+  await userEvent.type(input('Workspace'), 'fixt');
+  await userEvent.click(screen.getByRole('button', { name: 'Find' }));
+  await userEvent.click(await screen.findByRole('button', { name: /Fixture Shop/ }));
+}
 
 describe('LimitsTab', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('says it is recorded and not enforced, and that usage is not available until the cost unit is verified', async () => {
+  it('says it is saved for reference and nothing is blocked, and that usage is not available until the cost unit is verified', async () => {
     http.get.mockResolvedValue(ok(limitsList([limitsRow()])));
     renderWithClient(<LimitsTab canWrite />);
-    expect(await screen.findByText('Recorded, not enforced')).toBeTruthy();
+    expect(await screen.findByText('Saved for reference: nothing is blocked yet')).toBeTruthy();
     expect(screen.getByText(/Usage Not available/)).toBeTruthy();
     const row = screen.getByText('Fixture Shop').closest('tr')!;
     expect(within(row).getByText('$2')).toBeTruthy();
@@ -40,28 +48,27 @@ describe('LimitsTab', () => {
   it('says so when no workspace has limits', async () => {
     http.get.mockResolvedValue(ok(limitsList([])));
     renderWithClient(<LimitsTab canWrite />);
-    expect(await screen.findByText('No workspace has limits.')).toBeTruthy();
+    expect(await screen.findByText(/No workspace has limits/)).toBeTruthy();
   });
 
   it('refuses limits that are out of order, and asks the API nothing', async () => {
     http.get.mockResolvedValue(ok(limitsList([])));
     renderWithClient(<LimitsTab canWrite />);
-    await userEvent.click(await screen.findByRole('button', { name: /Set limits/ }));
-    await userEvent.type(input('Workspace ID'), '018f0000-0000-7000-8000-000000000001');
-    await userEvent.type(input('Daily limit (USD)'), '6');
-    await userEvent.type(input('Monthly limit (USD)'), '5');
+    await userEvent.click(await screen.findByRole('button', { name: /Add limits/ }));
+    await pickWorkspace();
+    await userEvent.type(input('Per day'), '6');
+    await userEvent.type(input('Per month'), '5');
     await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
     expect(await screen.findByText('The daily limit cannot be more than the monthly limit')).toBeTruthy();
     expect(http.put).not.toHaveBeenCalled();
   });
 
-  it('refuses a bad workspace ID, and an empty set', async () => {
+  it('asks for a workspace first, and refuses an empty set', async () => {
     http.get.mockResolvedValue(ok(limitsList([])));
     renderWithClient(<LimitsTab canWrite />);
-    await userEvent.click(await screen.findByRole('button', { name: /Set limits/ }));
-    await userEvent.type(input('Workspace ID'), 'abc');
+    await userEvent.click(await screen.findByRole('button', { name: /Add limits/ }));
     await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
-    expect(await screen.findByText(/A workspace ID looks like/)).toBeTruthy();
+    expect(await screen.findByText('Choose the workspace first')).toBeTruthy();
     expect(screen.getByText(/Set at least one limit/)).toBeTruthy();
     expect(http.put).not.toHaveBeenCalled();
   });
@@ -70,10 +77,10 @@ describe('LimitsTab', () => {
     http.get.mockResolvedValue(ok(limitsList([])));
     http.put.mockResolvedValueOnce(ok(limitsList([limitsRow()]))).mockRejectedValueOnce(apiFailure(404, 'Workspace not found'));
     renderWithClient(<LimitsTab canWrite />);
-    await userEvent.click(await screen.findByRole('button', { name: /Set limits/ }));
-    await userEvent.type(input('Workspace ID'), '018F0000-0000-7000-8000-000000000001');
-    await userEvent.type(input('AI budget (USD)'), '2');
-    await userEvent.type(input('Maximum spend (USD)'), '10');
+    await userEvent.click(await screen.findByRole('button', { name: /Add limits/ }));
+    await pickWorkspace();
+    await userEvent.type(input('Planned budget'), '2');
+    await userEvent.type(input('Most it may ever use'), '10');
     await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/ai/credit-settings/workspace-limits/018f0000-0000-7000-8000-000000000001', { expectedVersion: null, budgetUsd: '2', maxSpendUsd: '10', monthlyLimitUsd: null, dailyLimitUsd: null, perTurnLimitUsd: null }));
     expect(await screen.findByText('The limits were saved.')).toBeTruthy();
@@ -85,10 +92,11 @@ describe('LimitsTab', () => {
     http.delete.mockResolvedValue(ok({ organizationId: 'x', cleared: true }));
     renderWithClient(<LimitsTab canWrite />);
     await userEvent.click(await screen.findByRole('button', { name: 'Edit the limits of Fixture Shop' }));
-    expect(input('AI budget (USD)').value).toBe('2');
-    expect(input('Workspace ID').disabled).toBe(true);
-    await userEvent.clear(input('Daily limit (USD)'));
-    await userEvent.type(input('Daily limit (USD)'), '2');
+    expect(input('Planned budget').value).toBe('2');
+    expect(screen.queryByRole('button', { name: 'Change' })).toBeNull();
+    expect(screen.getAllByText('Fixture Shop').length).toBeGreaterThan(0);
+    await userEvent.clear(input('Per day'));
+    await userEvent.type(input('Per day'), '2');
     await userEvent.click(screen.getByRole('button', { name: 'Save limits' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(expect.stringContaining('/workspace-limits/'), expect.objectContaining({ expectedVersion: 4, dailyLimitUsd: '2' })));
     await userEvent.click(await screen.findByRole('button', { name: 'Remove the limits of Fixture Shop' }));
@@ -102,7 +110,7 @@ describe('LimitsTab', () => {
     http.get.mockResolvedValue(ok(limitsList([limitsRow()])));
     renderWithClient(<LimitsTab canWrite={false} />);
     await screen.findByText('Fixture Shop');
-    expect(screen.queryByRole('button', { name: /Set limits/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Add limits/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Edit the limits/ })).toBeNull();
   });
 });

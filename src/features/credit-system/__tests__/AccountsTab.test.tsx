@@ -19,7 +19,7 @@ const account = (planSlug = 'free'): CreditAccount => ({
     { organizationId: 'w1', name: 'Alpha Gym', slug: 'alpha', usedCredits: '150', uses: 3 },
     { organizationId: 'w2', name: 'Beta Shop', slug: 'beta', usedCredits: '50', uses: 1 },
   ],
-  allocations: [{ id: 'a1', source: 'plan', planSlug: 'free', usdGranted: '1', usdTotalAfter: '1', markupPercent: '20', credits: '1200', createdAt: '2026-11-20T09:00:00.000Z' }],
+  allocations: [{ id: 'a1', source: 'legacy_grant', planSlug: 'workspace', usdGranted: '1', usdTotalAfter: '1', markupPercent: '20', credits: '1200', createdAt: '2026-11-20T09:00:00.000Z' }],
   recentUse: [{ id: 'l1', workspaceId: 'w1', workspaceName: 'Alpha Gym', credits: '12', reason: null, createdAt: '2026-11-21T10:30:00.000Z' }],
 });
 
@@ -45,7 +45,7 @@ describe('AccountsTab', () => {
     expect(perWorkspace.getByText('Alpha Gym')).toBeTruthy();
     expect(perWorkspace.getByText('Beta Shop')).toBeTruthy();
     expect(within(screen.getByRole('region', { name: 'Recent use' })).getByText('Alpha Gym')).toBeTruthy();
-    expect(within(screen.getByRole('region', { name: 'Allocations' })).getByText('Plan credit')).toBeTruthy();
+    expect(within(screen.getByRole('region', { name: 'Allocations' })).getByText('Earlier grant (converted)')).toBeTruthy();
   });
 
   it('sets a plan only after confirming, and says the credit was added', async () => {
