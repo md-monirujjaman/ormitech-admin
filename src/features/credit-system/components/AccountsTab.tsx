@@ -11,7 +11,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { LoadFailed } from '@/features/ai-catalog/components/LoadFailed';
 import { apiErrorMessage } from '@/lib/apiError';
 import { formatCredits, formatUsd, formatWhen } from '../format';
-import { useCreditAccount, useCreditAccounts, usePlanBudgets, useSetAccountPlan } from '../hooks';
+import { useCreditAccount, useCreditAccounts, usePlanBudgets, useSetAccountHold, useSetAccountPlan } from '../hooks';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)' };
@@ -48,6 +48,8 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   const query = useCreditAccount(userId);
   const plans = usePlanBudgets();
   const setPlan = useSetAccountPlan();
+  const setHold = useSetAccountHold();
+  const [holding, setHolding] = useState<{ held: boolean; reason: string } | null>(null);
   const [choice, setChoice] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<NoticeState | null>(null);
@@ -72,6 +74,20 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         <Stat label="Plan" value={data.plan.slug} hint={data.plan.updatedAt ? `changed ${formatWhen(data.plan.updatedAt)}` : 'default for new users'} />
       </div>
 
+      {data.hold.active && (
+        <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
+          <p>
+            <span className="font-medium">Credit is on hold.</span> The AI does not answer in any workspace of this user{data.hold.since ? ` since ${formatWhen(data.hold.since)}` : ''}
+            {data.hold.reason ? `: ${data.hold.reason}` : ''}. A person can still reply.
+          </p>
+          {canWrite && (
+            <Button type="button" variant="outline" onClick={() => { setHold.reset(); setHolding({ held: false, reason: '' }); }}>
+              Lift the hold
+            </Button>
+          )}
+        </div>
+      )}
+
       {canWrite && (
         <div className="flex flex-wrap items-end gap-3">
           <div className="space-y-1.5">
@@ -87,8 +103,14 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
           <Button type="button" disabled={selected === data.plan.slug || setPlan.isPending} onClick={() => { setPlan.reset(); setConfirming(true); }}>
             Set plan
           </Button>
+          {!data.hold.active && (
+            <Button type="button" variant="outline" onClick={() => { setHold.reset(); setHolding({ held: true, reason: '' }); }}>
+              Hold this user’s credit
+            </Button>
+          )}
         </div>
       )}
+      <p className="text-xs text-muted-foreground">The plan belongs to the user: every workspace they own follows it. A hold works the same way, for all of their workspaces.</p>
       {setPlan.error ? <Problem>{apiErrorMessage(setPlan.error, 'The plan could not be changed.')}</Problem> : null}
 
       <section aria-label="Used per workspace" className="space-y-2">
@@ -171,6 +193,37 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         )}
       </section>
 
+      {holding && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || setHold.isPending ? undefined : setHolding(null))}
+          title={holding.held ? `Hold the credit of ${data.user.name}?` : `Lift the hold on ${data.user.name}?`}
+          description={holding.held ? 'The AI stops answering in every workspace of this user, whatever the credit mode. A person can still reply, and the credit in the wallet is kept.' : 'The AI answers again, at once, in every workspace of this user.'}
+          confirmLabel={holding.held ? 'Hold credit' : 'Lift hold'}
+          destructive={holding.held}
+          isPending={setHold.isPending}
+          onConfirm={() =>
+            setHold.mutate(
+              { userId, held: holding.held, reason: holding.reason.trim() },
+              {
+                onSuccess: () => {
+                  setNotice({ message: holding.held ? 'The credit is on hold. The AI no longer answers for this user.' : 'The hold was lifted. The AI answers again.', tone: 'success' });
+                  setHolding(null);
+                },
+              },
+            )
+          }
+        >
+          {holding.held && (
+            <div className="space-y-1.5">
+              <Label htmlFor="hold-reason">Why (kept in the audit log)</Label>
+              <Input id="hold-reason" value={holding.reason} autoComplete="off" maxLength={500} onChange={(event) => setHolding({ ...holding, reason: event.target.value })} />
+            </div>
+          )}
+          {setHold.error ? <Problem>{apiErrorMessage(setHold.error, 'The hold could not be changed.')}</Problem> : null}
+        </ConfirmDialog>
+      )}
+
       {confirming && selected !== data.plan.slug && (
         <ConfirmDialog
           open
@@ -251,6 +304,11 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{row.planSlug}</Badge>
+                      {row.onHold && (
+                        <Badge variant="warning" className="ml-1">
+                          On hold
+                        </Badge>
+                      )}
                     </TableCell>
                     <TableCell className="text-right tabular-nums">{row.workspaces}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCredits(row.allocatedCredits)}</TableCell>

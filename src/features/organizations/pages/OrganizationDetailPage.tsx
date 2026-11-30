@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Ban, CheckCircle2, Pencil, Repeat } from 'lucide-react';
+import { ArrowLeft, Ban, CheckCircle2, Pencil } from 'lucide-react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -11,7 +11,6 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { OrganizationFormDialog } from '@/features/organizations/components/OrganizationFormDialog';
-import { PlanChangeDialog } from '@/features/organizations/components/PlanChangeDialog';
 import { ActivityTab } from '@/features/organizations/components/tabs/ActivityTab';
 import { AiTab } from '@/features/organizations/components/tabs/AiTab';
 import { BillingTab } from '@/features/organizations/components/tabs/BillingTab';
@@ -24,7 +23,6 @@ import { WorkspaceTab } from '@/features/organizations/components/tabs/Workspace
 import { UsersTab } from '@/features/organizations/components/tabs/UsersTab';
 import { OrgCreditsTab } from '@/features/ai-credits/components/OrgCreditsTab';
 import {
-  useAssignPlan,
   useOrganization,
   useOrganizationUsage,
   useSetOrganizationStatus,
@@ -60,12 +58,10 @@ export default function OrganizationDetailPage() {
 
   const updateOrganization = useUpdateOrganization(organizationId);
   const setStatus = useSetOrganizationStatus(organizationId);
-  const assignPlan = useAssignPlan(organizationId);
   const updateOverrides = useUpdateOverrides(organizationId);
   const updateAi = useUpdateAiConfiguration(organizationId);
 
   const [editOpen, setEditOpen] = useState(false);
-  const [planChangeOpen, setPlanChangeOpen] = useState(false);
   const [statusChange, setStatusChange] = useState<TenantStatus | null>(null);
 
   if (organizationQuery.isLoading || entitlementsLoading) {
@@ -163,10 +159,6 @@ export default function OrganizationDetailPage() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button variant="outline" onClick={() => setPlanChangeOpen(true)}>
-                    <Repeat className="size-4" aria-hidden />
-                    Change plan
-                  </Button>
                   <Button variant="outline" onClick={() => setEditOpen(true)}>
                     <Pencil className="size-4" aria-hidden />
                     Edit
@@ -222,8 +214,6 @@ export default function OrganizationDetailPage() {
             plan={plan}
             catalog={catalog}
             resolved={resolved}
-            canWrite={canWriteOrganizations}
-            onChangePlan={() => setPlanChangeOpen(true)}
           />
         </TabsContent>
 
@@ -297,17 +287,6 @@ export default function OrganizationDetailPage() {
         isPending={updateOrganization.isPending}
         error={updateOrganization.error}
         onSubmit={(values) => updateOrganization.mutate(values, { onSuccess: () => setEditOpen(false) })}
-      />
-
-      <PlanChangeDialog
-        open={planChangeOpen}
-        onOpenChange={setPlanChangeOpen}
-        organization={organization}
-        currentPlan={plan}
-        plans={plans}
-        catalog={catalog}
-        isPending={assignPlan.isPending}
-        onConfirm={(planId) => assignPlan.mutate(planId, { onSuccess: () => setPlanChangeOpen(false) })}
       />
 
       {statusChange && (

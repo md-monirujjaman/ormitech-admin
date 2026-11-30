@@ -10,10 +10,11 @@ vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn()
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 const USER = '018f0000-0000-7000-8000-0000000000a1';
-const list: CreditAccountList = { limit: 25, items: [{ userId: USER, email: 'owner@example.test', name: 'Fixture Owner', planSlug: 'free', workspaces: 2, allocatedUsd: '1', allocatedCredits: '1200', availableCredits: '1000', usedCredits: '200' }] };
+const list: CreditAccountList = { limit: 25, items: [{ userId: USER, email: 'owner@example.test', name: 'Fixture Owner', planSlug: 'free', onHold: false, workspaces: 2, allocatedUsd: '1', allocatedCredits: '1200', availableCredits: '1000', usedCredits: '200' }] };
 const account = (planSlug = 'free'): CreditAccount => ({
   user: { userId: USER, email: 'owner@example.test', name: 'Fixture Owner' },
   plan: { slug: planSlug, updatedAt: null },
+  hold: { active: false, reason: null, since: null },
   wallet: { organizationId: 'w1', allocatedUsd: '1', allocatedCredits: '1200', availableCredits: '1000', heldCredits: '0', usedCredits: '200' },
   workspaces: [
     { organizationId: 'w1', name: 'Alpha Gym', slug: 'alpha', usedCredits: '150', uses: 3 },
@@ -65,5 +66,36 @@ describe('AccountsTab', () => {
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
     await screen.findByRole('region', { name: 'Used per workspace' });
     expect(screen.queryByLabelText('Change this user’s plan')).toBeNull();
+  });
+
+  it('holds a user’s credit only after confirming, with the reason, and says so', async () => {
+    http.put.mockResolvedValue(ok({ ...account(), hold: { active: true, reason: 'Review', since: '2026-11-21T10:30:00.000Z' } }));
+    renderWithClient(<AccountsTab canWrite />);
+    await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Hold this user’s credit' }));
+    expect(http.put).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('alertdialog');
+    await userEvent.type(within(dialog).getByLabelText(/Why/), 'Review');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Hold credit' }));
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/hold`, { held: true, reason: 'Review' }));
+    expect(await screen.findByText(/The credit is on hold/)).toBeTruthy();
+  });
+
+  it('shows a held account, says the AI is stopped, and lifts the hold after confirming', async () => {
+    const held = { ...account(), hold: { active: true, reason: 'Review', since: '2026-11-21T10:30:00.000Z' } };
+    http.get.mockImplementation(async (path: string) => {
+      if (path === '/admin/ai/credit-accounts') return ok({ ...list, items: [{ ...list.items[0]!, onHold: true }] });
+      if (path === `/admin/ai/credit-accounts/${USER}`) return ok(held);
+      return ok({ conversion: { ready: true, missing: [] }, items: [] });
+    });
+    http.put.mockResolvedValue(ok(account()));
+    renderWithClient(<AccountsTab canWrite />);
+    expect(await screen.findByText('On hold')).toBeTruthy();
+    await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
+    expect(await screen.findByText(/The AI does not answer in any workspace of this user/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hold this user’s credit' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Lift the hold' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Lift hold' }));
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/hold`, { held: false }));
   });
 });

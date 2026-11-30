@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpDown, Ban, Building2, CheckCircle2, Eye, MoreHorizontal, Pencil, Plus, Repeat } from 'lucide-react';
+import { ArrowUpDown, Ban, Building2, CheckCircle2, Eye, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -18,9 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useChannels } from '@/features/catalog/hooks';
 import { IdentitySearch } from '@/features/organizations/components/IdentitySearch';
 import { OrganizationFormDialog } from '@/features/organizations/components/OrganizationFormDialog';
-import { PlanChangeDialog } from '@/features/organizations/components/PlanChangeDialog';
 import {
-  useAssignPlan,
   useCreateOrganization,
   useOrganizations,
   useSetOrganizationStatus,
@@ -60,12 +58,10 @@ export default function OrganizationsPage() {
 
   const [createOpen, setCreateOpen] = useState(false);
   const [editing, setEditing] = useState<Organization | null>(null);
-  const [planChangeFor, setPlanChangeFor] = useState<Organization | null>(null);
   const [statusChange, setStatusChange] = useState<{ organization: Organization; next: TenantStatus } | null>(null);
 
   const createOrganization = useCreateOrganization();
   const updateOrganization = useUpdateOrganization(editing?.id ?? '');
-  const assignPlan = useAssignPlan(planChangeFor?.id ?? '');
   const setStatusMutation = useSetOrganizationStatus(statusChange?.organization.id ?? '');
 
 
@@ -284,10 +280,6 @@ export default function OrganizationsPage() {
                                   <Pencil className="size-4" aria-hidden />
                                   Edit
                                 </DropdownMenuItem>
-                                <DropdownMenuItem onSelect={() => setPlanChangeFor(organization)}>
-                                  <Repeat className="size-4" aria-hidden />
-                                  Change plan
-                                </DropdownMenuItem>
                                 <DropdownMenuSeparator />
                                 {organization.status === 'SUSPENDED' ? (
                                   <DropdownMenuItem onSelect={() => setStatusChange({ organization, next: 'ACTIVE' })}>
@@ -337,19 +329,6 @@ export default function OrganizationsPage() {
           isPending={updateOrganization.isPending}
           error={updateOrganization.error}
           onSubmit={handleEdit}
-        />
-      )}
-
-      {planChangeFor && (
-        <PlanChangeDialog
-          open
-          onOpenChange={(open) => !open && setPlanChangeFor(null)}
-          organization={planChangeFor}
-          currentPlan={findPlan(plans, planChangeFor.planId)}
-          plans={plans}
-          catalog={catalog}
-          isPending={assignPlan.isPending}
-          onConfirm={(nextPlanId) => assignPlan.mutate(nextPlanId, { onSuccess: () => setPlanChangeFor(null) })}
         />
       )}
 

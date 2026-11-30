@@ -1,36 +1,40 @@
-import { Repeat } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { PlanStatusBadge } from '@/components/shared/StatusBadge';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { Catalog } from '@/features/catalog/hooks';
+import { ROUTES } from '@/lib/constants';
 import { formatLimit } from '@/lib/entitlements';
 import type { ResolvedEntitlements } from '@/types/entitlements';
 import type { Organization } from '@/types/organization';
 import type { Plan } from '@/types/plan';
+
+function AccountPlanLink() {
+  return (
+    <Link to={ROUTES.aiCreditSystem} className="font-medium text-foreground underline underline-offset-4">
+      Change it in Credit System, Accounts
+    </Link>
+  );
+}
 
 export function PlanTab({
   organization,
   plan,
   catalog,
   resolved,
-  canWrite,
-  onChangePlan,
 }: {
   organization: Organization;
   plan: Plan | undefined;
   catalog: Catalog;
   resolved: ResolvedEntitlements;
-  canWrite: boolean;
-  onChangePlan: () => void;
 }) {
   if (!plan) {
     return (
       <EmptyState
-        title="No plan assigned"
-        description="This organization has no plan, so it inherits no entitlements. Assign one to give it access."
-        action={canWrite ? <Button onClick={onChangePlan}>Assign a plan</Button> : undefined}
+        title="No plan found"
+        description="This organization’s plan has no features set, so it inherits no entitlements. The plan belongs to the account: set it in Credit System, Accounts."
+        action={<AccountPlanLink />}
       />
     );
   }
@@ -61,12 +65,9 @@ export function PlanTab({
             {plan.price > 0 && <span className="text-sm text-muted-foreground">/ {plan.billingInterval === 'monthly' ? 'month' : 'year'}</span>}
           </div>
 
-          {canWrite && (
-            <Button variant="outline" onClick={onChangePlan}>
-              <Repeat className="size-4" aria-hidden />
-              Change plan
-            </Button>
-          )}
+          <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">
+            The plan belongs to the account, not to this workspace: every workspace of the same owner follows it. <AccountPlanLink />
+          </p>
 
           {overrideCount > 0 && (
             <p className="rounded-lg border border-border bg-muted/40 px-3 py-2 text-xs text-muted-foreground">

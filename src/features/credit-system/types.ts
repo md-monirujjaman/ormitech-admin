@@ -303,6 +303,7 @@ export interface CreditAccountRow {
   email: string;
   name: string;
   planSlug: string;
+  onHold: boolean;
   workspaces: number;
   allocatedUsd: string;
   allocatedCredits: string;
@@ -318,6 +319,7 @@ export interface CreditAccountList {
 export interface CreditAccount {
   user: { userId: string; email: string; name: string };
   plan: { slug: string; updatedAt: string | null };
+  hold: { active: boolean; reason: string | null; since: string | null };
   wallet: { organizationId: string; allocatedUsd: string; allocatedCredits: string; availableCredits: string; heldCredits: string; usedCredits: string };
   workspaces: { organizationId: string; name: string; slug: string; usedCredits: string; uses: number }[];
   allocations: { id: string; source: string; planSlug: string; usdGranted: string; usdTotalAfter: string; markupPercent: string; credits: string; createdAt: string }[];
