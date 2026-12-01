@@ -23,7 +23,6 @@ export const organizationSchema = z.object({
   ownerName: z.string().min(2, 'Owner name is required').max(80),
   ownerEmail: z.string().min(1, 'Owner email is required').email('Enter a valid email address'),
   status: z.enum(['ACTIVE', 'TRIAL', 'SUSPENDED', 'CANCELLED', 'PENDING']),
-  planId: z.string().min(1, 'Select a plan'),
 });
 
 export type OrganizationFormValues = z.infer<typeof organizationSchema>;

@@ -1,5 +1,6 @@
 import { Search } from 'lucide-react';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,8 +11,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { LoadFailed } from '@/features/ai-catalog/components/LoadFailed';
 import { apiErrorMessage } from '@/lib/apiError';
+import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
-import { useCreditAccount, useCreditAccounts, usePlanBudgets, useSetAccountHold, useSetAccountPlan } from '../hooks';
+import { useCreditAccount, useCreditAccounts, useSetAccountHold } from '../hooks';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
@@ -22,7 +24,7 @@ function Guide() {
     <Card>
       <CardHeader>
         <CardTitle className="text-base">How credits work</CardTitle>
-        <CardDescription>Nothing here is typed in by hand per customer. You only choose a plan; the credits follow.</CardDescription>
+        <CardDescription>Nothing here is typed in by hand per customer. A plan is chosen on the user’s page; the credits follow.</CardDescription>
       </CardHeader>
       <CardContent>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
@@ -46,19 +48,13 @@ function Guide() {
 
 function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   const query = useCreditAccount(userId);
-  const plans = usePlanBudgets();
-  const setPlan = useSetAccountPlan();
   const setHold = useSetAccountHold();
   const [holding, setHolding] = useState<{ held: boolean; reason: string } | null>(null);
-  const [choice, setChoice] = useState<string | null>(null);
-  const [confirming, setConfirming] = useState(false);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
   if (query.isLoading) return <Skeleton className="h-64 w-full" />;
   if (query.isError || !query.data) return <LoadFailed error={query.error} what="this account" onRetry={() => void query.refetch()} />;
   const data = query.data;
-  const options = plans.data?.items ?? [];
-  const selected = choice ?? data.plan.slug;
 
   return (
     <div className="space-y-4">
@@ -88,30 +84,17 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         </div>
       )}
 
-      {canWrite && (
-        <div className="flex flex-wrap items-end gap-3">
-          <div className="space-y-1.5">
-            <Label htmlFor="account-plan">Change this user’s plan</Label>
-            <select id="account-plan" className="h-9 rounded-md border border-input bg-background px-3 text-sm" value={selected} onChange={(event) => setChoice(event.target.value)}>
-              {[{ slug: 'free', name: 'Free' }, ...options.filter((plan) => plan.slug !== 'free')].map((plan) => (
-                <option key={plan.slug} value={plan.slug}>
-                  {plan.name} ({plan.slug})
-                </option>
-              ))}
-            </select>
-          </div>
-          <Button type="button" disabled={selected === data.plan.slug || setPlan.isPending} onClick={() => { setPlan.reset(); setConfirming(true); }}>
-            Set plan
+      <div className="flex flex-wrap items-center gap-3">
+        <Button asChild variant="outline">
+          <Link to={`${ROUTES.users}/${userId}`}>Change plan or add-ons</Link>
+        </Button>
+        {canWrite && !data.hold.active && (
+          <Button type="button" variant="outline" onClick={() => { setHold.reset(); setHolding({ held: true, reason: '' }); }}>
+            Hold this user’s credit
           </Button>
-          {!data.hold.active && (
-            <Button type="button" variant="outline" onClick={() => { setHold.reset(); setHolding({ held: true, reason: '' }); }}>
-              Hold this user’s credit
-            </Button>
-          )}
-        </div>
-      )}
-      <p className="text-xs text-muted-foreground">The plan belongs to the user: every workspace they own follows it. A hold works the same way, for all of their workspaces.</p>
-      {setPlan.error ? <Problem>{apiErrorMessage(setPlan.error, 'The plan could not be changed.')}</Problem> : null}
+        )}
+      </div>
+      <p className="text-xs text-muted-foreground">The plan is set on the user’s Plan &amp; features page, not here. It belongs to the user: every workspace they own follows it. A hold works the same way, for all of their workspaces.</p>
 
       <section aria-label="Used per workspace" className="space-y-2">
         <h3 className="text-sm font-semibold">Used per workspace</h3>
@@ -222,33 +205,11 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         </ConfirmDialog>
       )}
 
-      {confirming && selected !== data.plan.slug && (
-        <ConfirmDialog
-          open
-          onOpenChange={(open) => (open || setPlan.isPending ? undefined : setConfirming(false))}
-          title={`Move ${data.user.name} to ${selected}?`}
-          description="The credit for that plan is added to the user’s wallet now. Credits the user already has are kept, and a smaller plan takes nothing back."
-          confirmLabel="Set plan"
-          isPending={setPlan.isPending}
-          onConfirm={() =>
-            setPlan.mutate(
-              { userId, planSlug: selected },
-              {
-                onSuccess: () => {
-                  setChoice(null);
-                  setConfirming(false);
-                  setNotice({ message: `The plan is now ${selected}. Its credit was added to the wallet.`, tone: 'success' });
-                },
-              },
-            )
-          }
-        />
-      )}
     </div>
   );
 }
 
-/** Every user's main wallet: plan, what was allocated, what is left, what each workspace used and when. Plans are set here, per user. */
+/** Every user's main wallet: plan, what was allocated, what is left, what each workspace used and when. The plan is set on the user’s Plan & features page. */
 export function AccountsTab({ canWrite }: { canWrite: boolean }) {
   const [term, setTerm] = useState('');
   const [applied, setApplied] = useState('');
@@ -261,7 +222,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
       <Card>
         <CardHeader>
           <CardTitle>Accounts</CardTitle>
-          <CardDescription>Find a user by name, email or user ID. Pick one to see their wallet and change their plan.</CardDescription>
+          <CardDescription>Find a user by name, email or user ID. Pick one to see their wallet.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <form className="flex flex-wrap items-end gap-3" noValidate onSubmit={(event) => { event.preventDefault(); setSelected(null); setApplied(term.trim()); }}>

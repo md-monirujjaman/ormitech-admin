@@ -195,6 +195,8 @@ export const mockDataSource: AdminDataSource = {
     await delay();
     const organization: Organization = {
       ...input,
+      // A new organization starts on the free plan; a plan is set per user, never on the organization form.
+      planId: store.plans.find((plan) => plan.slug === 'free')?.id ?? store.plans[0]?.id ?? '',
       id: nextId('org'),
       createdAt: new Date().toISOString(),
       lastActivityAt: null,

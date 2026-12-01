@@ -314,7 +314,6 @@ export default function OrganizationsPage() {
       <OrganizationFormDialog
         open={createOpen}
         onOpenChange={setCreateOpen}
-        plans={plans}
         isPending={createOrganization.isPending}
         error={createOrganization.error}
         onSubmit={handleCreate}
@@ -325,7 +324,6 @@ export default function OrganizationsPage() {
           open
           onOpenChange={(open) => !open && setEditing(null)}
           organization={editing}
-          plans={plans}
           isPending={updateOrganization.isPending}
           error={updateOrganization.error}
           onSubmit={handleEdit}

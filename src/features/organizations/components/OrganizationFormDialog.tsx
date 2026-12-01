@@ -8,7 +8,6 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { organizationSchema, type OrganizationFormValues } from '@/features/organizations/schemas';
 import { TENANT_STATUSES, type Organization } from '@/types/organization';
-import type { Plan } from '@/types/plan';
 
 const slugify = (value: string) =>
   value
@@ -20,7 +19,6 @@ export function OrganizationFormDialog({
   open,
   onOpenChange,
   organization,
-  plans,
   isPending,
   error,
   onSubmit,
@@ -29,7 +27,6 @@ export function OrganizationFormDialog({
   onOpenChange: (open: boolean) => void;
   /** Absent means "create"; present means "edit that organization". */
   organization?: Organization;
-  plans: Plan[];
   isPending: boolean;
   error?: unknown;
   onSubmit: (values: OrganizationFormValues) => void;
@@ -44,7 +41,6 @@ export function OrganizationFormDialog({
       ownerName: '',
       ownerEmail: '',
       status: 'PENDING',
-      planId: plans[0]?.id ?? '',
     },
   });
 
@@ -60,11 +56,10 @@ export function OrganizationFormDialog({
             ownerName: organization.ownerName,
             ownerEmail: organization.ownerEmail,
             status: organization.status,
-            planId: organization.planId,
           }
-        : { name: '', slug: '', ownerName: '', ownerEmail: '', status: 'PENDING', planId: plans[0]?.id ?? '' },
+        : { name: '', slug: '', ownerName: '', ownerEmail: '', status: 'PENDING' },
     );
-  }, [open, organization, plans, reset]);
+  }, [open, organization, reset]);
 
   const name = watch('name');
 
@@ -76,7 +71,7 @@ export function OrganizationFormDialog({
           <DialogDescription>
             {isEdit
               ? 'Update the organization profile. Entitlements are managed on the organization’s Plan, Features and Channels tabs.'
-              : 'Create a tenant and assign its starting plan. Entitlements come from that plan until you override them.'}
+              : 'Create a tenant. It starts on the Free plan. A plan is set on the owner’s user page, under Customers → Users.'}
           </DialogDescription>
         </DialogHeader>
 
@@ -113,8 +108,7 @@ export function OrganizationFormDialog({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div className="space-y-1.5">
+          <div className="space-y-1.5">
               <Label htmlFor="org-status">Status</Label>
               <Controller
                 control={control}
@@ -134,30 +128,6 @@ export function OrganizationFormDialog({
                   </Select>
                 )}
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="org-plan">Plan</Label>
-              <Controller
-                control={control}
-                name="planId"
-                render={({ field }) => (
-                  <Select value={field.value} onValueChange={field.onChange}>
-                    <SelectTrigger id="org-plan">
-                      <SelectValue placeholder="Select a plan" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {plans.map((plan) => (
-                        <SelectItem key={plan.id} value={plan.id}>
-                          {plan.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                )}
-              />
-              {formState.errors.planId && <p className="text-xs text-destructive">{formState.errors.planId.message}</p>}
-            </div>
           </div>
 
           {Boolean(error) && (

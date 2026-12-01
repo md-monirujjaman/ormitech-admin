@@ -19,6 +19,9 @@ const UsersPage = lazy(() => import('@/features/platform-users/pages/UsersPage')
 const OrdersPage = lazy(() => import('@/features/platform-orders/pages/OrdersPage'));
 const OrganizationsPage = lazy(() => import('@/features/organizations/pages/OrganizationsPage'));
 const OrganizationDetailPage = lazy(() => import('@/features/organizations/pages/OrganizationDetailPage'));
+const UserPlanPage = lazy(() => import('@/features/platform-users/pages/UserPlanPage'));
+const AddonCatalogPage = lazy(() => import('@/features/addons/pages/AddonCatalogPage'));
+const AddonRequestsPage = lazy(() => import('@/features/addons/pages/AddonRequestsPage'));
 const PlansPage = lazy(() => import('@/features/plans/pages/PlansPage'));
 const FeaturesPage = lazy(() => import('@/features/features/pages/FeaturesPage'));
 const ChannelsPage = lazy(() => import('@/features/channels/pages/ChannelsPage'));
@@ -61,6 +64,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.users,
   ROUTES.orders,
   ROUTES.plans,
+  ROUTES.addonCatalog,
+  ROUTES.addonRequests,
   ROUTES.features,
   ROUTES.channels,
   ROUTES.ai,
@@ -221,6 +226,38 @@ export function AppRoutes() {
               <AdminRoute permission="users.read">
                 <Lazy label="Loading users…">
                   <UsersPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={`${ROUTES.users}/:userId`}
+            element={
+              <AdminRoute permission="users.read">
+                <Lazy label="Loading the user…">
+                  <UserPlanPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.addonCatalog}
+            element={
+              <AdminRoute permission="plans.read">
+                <Lazy label="Loading add-ons…">
+                  <AddonCatalogPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path={ROUTES.addonRequests}
+            element={
+              <AdminRoute permission="plans.read">
+                <Lazy label="Loading add-on requests…">
+                  <AddonRequestsPage />
                 </Lazy>
               </AdminRoute>
             }
