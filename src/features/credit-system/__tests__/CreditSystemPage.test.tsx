@@ -78,7 +78,7 @@ describe('the credit system page', () => {
     await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     await screen.findByText('Financial settings');
     await userEvent.click(screen.getByRole('tab', { name: 'Workspace limits' }));
-    expect(await screen.findByText('No workspace has limits.')).toBeTruthy();
+    expect(await screen.findByText(/No workspace has limits/)).toBeTruthy();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
 

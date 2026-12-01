@@ -76,11 +76,11 @@ const limit = z
   .refine((value) => value === '' || (LIMIT.test(value) && !isZero(value)), 'A positive USD amount with up to 6 decimal places');
 
 export const LIMIT_FIELDS = [
-  { key: 'budgetUsd', label: 'AI budget', hint: 'What the workspace is meant to use of AI.' },
-  { key: 'maxSpendUsd', label: 'Maximum spend', hint: 'The most it may use in total. At least the budget.' },
-  { key: 'monthlyLimitUsd', label: 'Monthly limit', hint: 'Per calendar month. At most the maximum spend.' },
-  { key: 'dailyLimitUsd', label: 'Daily limit', hint: 'Per day. At most the monthly limit.' },
-  { key: 'perTurnLimitUsd', label: 'Per-turn limit', hint: 'Per customer turn. At most the daily limit.' },
+  { key: 'budgetUsd', label: 'Planned budget', hint: 'What you expect this workspace to use.' },
+  { key: 'maxSpendUsd', label: 'Most it may ever use', hint: 'The overall ceiling. Not below the budget.' },
+  { key: 'monthlyLimitUsd', label: 'Per month', hint: 'Each calendar month. Not above the ceiling.' },
+  { key: 'dailyLimitUsd', label: 'Per day', hint: 'Each day. Not above the monthly figure.' },
+  { key: 'perTurnLimitUsd', label: 'Per AI reply', hint: 'One customer message. Not above the daily figure.' },
 ] as const;
 export type LimitKey = (typeof LIMIT_FIELDS)[number]['key'];
 

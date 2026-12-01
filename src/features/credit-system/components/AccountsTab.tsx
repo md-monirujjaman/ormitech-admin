@@ -14,7 +14,7 @@ import { formatCredits, formatUsd, formatWhen } from '../format';
 import { useCreditAccount, useCreditAccounts, usePlanBudgets, useSetAccountPlan } from '../hooks';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
-const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)' };
+const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
 
 /** How the money flows, in the words an operator uses. Shown above the list so nobody has to ask. */
 function Guide() {
@@ -158,9 +158,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
               {data.allocations.map((row) => (
                 <TableRow key={row.id}>
                   <TableCell>{formatWhen(row.createdAt)}</TableCell>
-                  <TableCell>
-                    <Badge variant="outline">{row.planSlug}</Badge>
-                  </TableCell>
+                  <TableCell>{row.source.startsWith('legacy') ? <span className="text-muted-foreground">—</span> : <Badge variant="outline">{row.planSlug}</Badge>}</TableCell>
                   <TableCell>{SOURCE_LABEL[row.source] ?? row.source}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatUsd(row.usdGranted)}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatCredits(row.credits)}</TableCell>
