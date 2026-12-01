@@ -63,3 +63,4 @@ export const useGrantBudget = () => useSettingsMutation((input: { organizationId
 export const useCreditAccounts = (q: string) => useQuery({ queryKey: systemKeys.accounts(q), queryFn: () => creditSystemApi.accounts(q), retry: false });
 export const useCreditAccount = (userId: string | null) => useQuery({ queryKey: systemKeys.account(userId ?? ''), queryFn: () => creditSystemApi.account(userId!), enabled: Boolean(userId), retry: false });
 export const useSetAccountPlan = () => useSettingsMutation((input: { userId: string; planSlug: string }) => creditSystemApi.setAccountPlan(input.userId, input.planSlug));
+export const useSetAccountHold = () => useSettingsMutation((input: { userId: string; held: boolean; reason: string }) => creditSystemApi.setAccountHold(input.userId, input.held, input.reason));

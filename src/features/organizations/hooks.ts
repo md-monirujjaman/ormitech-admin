@@ -95,19 +95,6 @@ export function useSetOrganizationStatus(id: string) {
   });
 }
 
-export function useAssignPlan(id: string) {
-  const queryClient = useQueryClient();
-  const adminId = useActingAdminId();
-
-  return useMutation({
-    mutationFn: (planId: string) => dataSource.assignPlan(id, planId),
-    onSuccess: (organization) => {
-      recordAuditEvent(buildAuditEvent(adminId, AUDIT_ACTIONS.planAssigned, 'organization', id, { planId: organization.planId }));
-      queryClient.invalidateQueries({ queryKey: queryKeys.organizations.all });
-    },
-  });
-}
-
 /**
  * Persists the organization's whole override object at once. `changed` is only used to describe the action in
  * the audit draft — the override object itself is always sent complete, so the server never has to merge.

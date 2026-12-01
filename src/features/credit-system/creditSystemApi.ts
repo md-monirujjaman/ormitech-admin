@@ -42,6 +42,8 @@ export const creditSystemApi = {
   account: (userId: string) => unwrap<CreditAccount>(axiosClient.get(`/admin/ai/credit-accounts/${userId}`)),
   setAccountPlan: (userId: string, planSlug: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/plan`, { planSlug })),
 
+  setAccountHold: (userId: string, held: boolean, reason: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/hold`, reason ? { held, reason } : { held })),
+
   modelVerifications: () => unwrap<ModelVerificationList>(axiosClient.get(`${BASE}/model-verifications`)),
   verifyModel: (input: VerifyModelInput) => unwrap<ModelVerificationList>(axiosClient.post(`${BASE}/model-verifications`, input)),
   revokeModelVerification: (id: string, reason: string) => unwrap<ModelVerificationList>(axiosClient.post(`${BASE}/model-verifications/${id}/revoke`, { reason })),
