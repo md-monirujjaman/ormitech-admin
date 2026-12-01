@@ -31,6 +31,11 @@ describe('AddonCatalogPage', () => {
     expect(screen.getByText('3')).toBeTruthy();
   });
 
+  it('says where add-ons are created and given', async () => {
+    page(<AddonCatalogPage />);
+    expect(await screen.findByText(/Create an add-on here, then open a user/)).toBeTruthy();
+  });
+
   it('adds a feature add-on', async () => {
     http.put.mockResolvedValue(ok(catalogItems[0]));
     page(<AddonCatalogPage />);
