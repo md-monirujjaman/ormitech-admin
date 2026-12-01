@@ -181,7 +181,7 @@ export default function AddonCatalogPage() {
     <div className="space-y-6">
       <PageHeader
         title="Add-ons"
-        description="What a user can have on top of their plan: a feature the plan does not include, or more of a limit. Grant one on the user's page."
+        description="Create an add-on here, then open a user (Customers → Users → the user) and add it to them. An add-on is a feature the plan does not include, or more of a limit."
         showMockNotice={false}
         actions={
           canWrite && (

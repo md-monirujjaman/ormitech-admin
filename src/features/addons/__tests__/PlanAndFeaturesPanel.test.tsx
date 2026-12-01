@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
@@ -9,12 +10,14 @@ import { subscription, USER } from './fixtures';
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
+const show = (data: ReturnType<typeof subscription>, canWrite = true) => renderWithClient(<MemoryRouter><PlanAndFeaturesPanel subscription={data} canWrite={canWrite} /></MemoryRouter>);
+
 describe('PlanAndFeaturesPanel', () => {
   beforeEach(() => vi.clearAllMocks());
 
   it('shows the plan with Free first, what it includes in plain words, the add-ons and the workspaces', () => {
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    const options = within(screen.getByLabelText(/Current plan: Free/)).getAllByRole('option').map((option) => option.textContent);
+    show(subscription());
+    const options = within(screen.getByLabelText('Plan')).getAllByRole('option').map((option) => option.textContent);
     expect(options).toEqual(['Free', 'Growth']);
     const features = within(screen.getByRole('region', { name: 'Included features' }));
     expect(features.getByText('Website chat')).toBeTruthy();
@@ -32,82 +35,81 @@ describe('PlanAndFeaturesPanel', () => {
   it('upgrades only after confirming, with the chosen plan', async () => {
     http.put.mockResolvedValue(ok(subscription({ plan: { slug: 'growth', name: 'Growth' } })));
     http.get.mockResolvedValue(ok(subscription()));
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    expect((screen.getByRole('button', { name: 'Upgrade plan' }) as HTMLButtonElement).disabled).toBe(true);
-    await userEvent.selectOptions(screen.getByLabelText(/Current plan/), 'growth');
-    await userEvent.click(screen.getByRole('button', { name: 'Upgrade plan' }));
+    show(subscription());
+    expect((screen.getByRole('button', { name: 'Save plan' }) as HTMLButtonElement).disabled).toBe(true);
+    await userEvent.selectOptions(screen.getByLabelText('Plan'), 'growth');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
     expect(http.put).not.toHaveBeenCalled();
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Set plan' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Save plan' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/users/${USER}/plan`, { planSlug: 'growth' }));
     expect(await screen.findByText('The plan is now Growth.')).toBeTruthy();
   });
 
   it('says why a plan change failed, in the API’s words', async () => {
     http.put.mockRejectedValue(apiFailure(404, 'No such plan'));
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    await userEvent.selectOptions(screen.getByLabelText(/Current plan/), 'growth');
-    await userEvent.click(screen.getByRole('button', { name: 'Upgrade plan' }));
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Set plan' }));
+    show(subscription());
+    await userEvent.selectOptions(screen.getByLabelText('Plan'), 'growth');
+    await userEvent.click(screen.getByRole('button', { name: 'Save plan' }));
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Save plan' }));
     expect(await screen.findByText('No such plan')).toBeTruthy();
   });
 
-  it('adds a limit add-on with a quantity and a reason', async () => {
+  it('shows what one unit adds for a limit add-on, and sends quantity and reason', async () => {
     http.put.mockResolvedValue(ok(subscription()));
     http.get.mockResolvedValue(ok(subscription()));
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    await userEvent.selectOptions(screen.getByLabelText('Add an add-on'), 'extra-products');
-    await userEvent.click(screen.getByRole('button', { name: 'Add…' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.clear(within(dialog).getByLabelText('How many units'));
-    await userEvent.type(within(dialog).getByLabelText('How many units'), '3');
-    await userEvent.type(within(dialog).getByLabelText(/Why/), 'Paid by bank');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add add-on' }));
+    show(subscription());
+    await userEvent.selectOptions(screen.getByLabelText('Add-on'), 'extra-products');
+    expect(screen.getByText('Each one adds +10 Products')).toBeTruthy();
+    const dialog = screen.getByRole('button', { name: 'Add to this user' }).closest('form') as HTMLElement;
+    await userEvent.clear(within(dialog).getByLabelText('Quantity'));
+    await userEvent.type(within(dialog).getByLabelText('Quantity'), '3');
+    await userEvent.type(within(dialog).getByLabelText(/Reason/), 'Paid by bank');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add to this user' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/users/${USER}/addons/extra-products`, { quantity: 3, reason: 'Paid by bank' }));
   });
 
   it('adds a feature add-on with no quantity field', async () => {
     http.put.mockResolvedValue(ok(subscription()));
     http.get.mockResolvedValue(ok(subscription()));
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    await userEvent.selectOptions(screen.getByLabelText('Add an add-on'), 'leads');
-    await userEvent.click(screen.getByRole('button', { name: 'Add…' }));
-    const dialog = await screen.findByRole('dialog');
-    expect(within(dialog).queryByLabelText('How many units')).toBeNull();
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add add-on' }));
+    show(subscription());
+    await userEvent.selectOptions(screen.getByLabelText('Add-on'), 'leads');
+    const dialog = screen.getByRole('button', { name: 'Add to this user' }).closest('form') as HTMLElement;
+    expect(within(dialog).queryByLabelText('Quantity')).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add to this user' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/users/${USER}/addons/leads`, { quantity: 1 }));
   });
 
   it('rejects a bad quantity before asking the API', async () => {
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    await userEvent.selectOptions(screen.getByLabelText('Add an add-on'), 'extra-products');
-    await userEvent.click(screen.getByRole('button', { name: 'Add…' }));
-    const dialog = await screen.findByRole('dialog');
-    await userEvent.clear(within(dialog).getByLabelText('How many units'));
-    await userEvent.type(within(dialog).getByLabelText('How many units'), '0');
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Add add-on' }));
+    show(subscription());
+    await userEvent.selectOptions(screen.getByLabelText('Add-on'), 'extra-products');
+    const dialog = screen.getByRole('button', { name: 'Add to this user' }).closest('form') as HTMLElement;
+    await userEvent.clear(within(dialog).getByLabelText('Quantity'));
+    await userEvent.type(within(dialog).getByLabelText('Quantity'), '0');
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Add to this user' }));
     expect(await within(dialog).findByText(/whole number, 1 or more/)).toBeTruthy();
     expect(http.put).not.toHaveBeenCalled();
   });
 
-  it('offers no add-on the plan includes or that is switched off, and says which are included', () => {
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
-    const choices = within(screen.getByLabelText('Add an add-on')).getAllByRole('option').map((option) => option.textContent);
-    expect(choices.some((text) => text?.startsWith('AI agent'))).toBe(false);
+  it('lists enabled add-ons with price, shows the ones the plan includes as disabled, and hides switched-off ones', () => {
+    show(subscription());
+    const choices = within(screen.getByLabelText('Add-on')).getAllByRole('option').map((option) => option.textContent);
     expect(choices.some((text) => text?.startsWith('Old thing'))).toBe(false);
-    expect(choices.some((text) => text?.startsWith('Lead generation'))).toBe(true);
-    expect(screen.getByText(/Already in the plan, so they cannot be added: AI agent/)).toBeTruthy();
+    expect(choices).toContain('Lead generation · $5.00');
+    expect(choices).toContain('AI agent — Included in plan');
+    const included = within(screen.getByLabelText('Add-on')).getByRole('option', { name: 'AI agent — Included in plan' }) as HTMLOptionElement;
+    expect(included.disabled).toBe(true);
   });
 
   it('labels an add-on the plan now includes as “Included in plan”', () => {
     const data = subscription({ addons: [{ key: 'leads', name: 'Lead generation', kind: 'feature', quantity: 1, includedInPlan: true, reason: null, createdAt: '2026-11-20T09:00:00.000Z' }] });
-    renderWithClient(<PlanAndFeaturesPanel subscription={data} canWrite />);
+    show(data);
     expect(screen.getByText('Included in plan')).toBeTruthy();
   });
 
   it('removes an add-on only after confirming', async () => {
     http.delete.mockResolvedValue(ok(subscription({ addons: [] })));
     http.get.mockResolvedValue(ok(subscription({ addons: [] })));
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite />);
+    show(subscription());
     await userEvent.click(screen.getByRole('button', { name: 'Remove Extra products' }));
     expect(http.delete).not.toHaveBeenCalled();
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove' }));
@@ -115,10 +117,29 @@ describe('PlanAndFeaturesPanel', () => {
   });
 
   it('is read-only without the permission to write', () => {
-    renderWithClient(<PlanAndFeaturesPanel subscription={subscription()} canWrite={false} />);
-    expect((screen.getByLabelText(/Current plan/) as HTMLSelectElement).disabled).toBe(true);
-    expect(screen.queryByRole('button', { name: 'Upgrade plan' })).toBeNull();
+    show(subscription(), false);
+    expect((screen.getByLabelText('Plan') as HTMLSelectElement).disabled).toBe(true);
+    expect(screen.queryByRole('button', { name: 'Save plan' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Remove Extra products' })).toBeNull();
-    expect(screen.queryByLabelText('Add an add-on')).toBeNull();
+    expect(screen.queryByLabelText('Add-on')).toBeNull();
+  });
+
+  it('shows features with check marks', () => {
+    show(subscription());
+    const features = within(screen.getByRole('region', { name: 'Included features' }));
+    expect(features.getAllByLabelText('Included').length).toBe(2);
+    expect(features.getAllByLabelText('Not included').length).toBeGreaterThan(5);
+  });
+
+  it('shows the account name and email', () => {
+    show(subscription());
+    expect(screen.getByText('owner@example.test')).toBeTruthy();
+  });
+
+  it('says add-ons are created first, and links to the catalogue, when none is enabled', () => {
+    show(subscription({ catalog: [] }));
+    expect(screen.getByText('No add-ons yet. Create them first.')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Go to Add-ons' }).getAttribute('href')).toBe('/admin/addon-catalog');
+    expect(screen.queryByLabelText('Add-on')).toBeNull();
   });
 });
