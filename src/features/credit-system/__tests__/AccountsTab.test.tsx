@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
@@ -40,7 +41,7 @@ describe('AccountsTab', () => {
   });
 
   it('lists users with plan, allocated, available and used, and opens one to show use per workspace with date and time', async () => {
-    renderWithClient(<AccountsTab canWrite />);
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
     const perWorkspace = within(await screen.findByRole('region', { name: 'Used per workspace' }));
     expect(perWorkspace.getByText('Alpha Gym')).toBeTruthy();
@@ -49,28 +50,27 @@ describe('AccountsTab', () => {
     expect(within(screen.getByRole('region', { name: 'Allocations' })).getByText('Earlier grant (converted)')).toBeTruthy();
   });
 
-  it('sets a plan only after confirming, and says the credit was added', async () => {
-    http.put.mockResolvedValue(ok(account('growth')));
-    renderWithClient(<AccountsTab canWrite />);
+  it('does not set a plan here: it links to the user’s Plan & features page', async () => {
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
-    await userEvent.selectOptions(await screen.findByLabelText('Change this user’s plan'), 'growth');
-    await userEvent.click(screen.getByRole('button', { name: 'Set plan' }));
+    const link = await screen.findByRole('link', { name: 'Change plan or add-ons' });
+    expect(link.getAttribute('href')).toBe(`/users/${USER}`);
+    expect(screen.queryByLabelText('Change this user’s plan')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Set plan' })).toBeNull();
     expect(http.put).not.toHaveBeenCalled();
-    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Set plan' }));
-    await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/plan`, { planSlug: 'growth' }));
-    expect(await screen.findByText(/Its credit was added to the wallet/)).toBeTruthy();
   });
 
-  it('offers no plan change without the permission to', async () => {
-    renderWithClient(<AccountsTab canWrite={false} />);
+  it('still shows the link to someone who cannot write, without the hold button', async () => {
+    renderWithClient(<MemoryRouter><AccountsTab canWrite={false} /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
     await screen.findByRole('region', { name: 'Used per workspace' });
-    expect(screen.queryByLabelText('Change this user’s plan')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Change plan or add-ons' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Hold this user’s credit' })).toBeNull();
   });
 
   it('holds a user’s credit only after confirming, with the reason, and says so', async () => {
     http.put.mockResolvedValue(ok({ ...account(), hold: { active: true, reason: 'Review', since: '2026-11-21T10:30:00.000Z' } }));
-    renderWithClient(<AccountsTab canWrite />);
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
     await userEvent.click(await screen.findByRole('button', { name: 'Hold this user’s credit' }));
     expect(http.put).not.toHaveBeenCalled();
@@ -89,7 +89,7 @@ describe('AccountsTab', () => {
       return ok({ conversion: { ready: true, missing: [] }, items: [] });
     });
     http.put.mockResolvedValue(ok(account()));
-    renderWithClient(<AccountsTab canWrite />);
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
     expect(await screen.findByText('On hold')).toBeTruthy();
     await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
     expect(await screen.findByText(/The AI does not answer in any workspace of this user/)).toBeTruthy();

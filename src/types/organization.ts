@@ -35,7 +35,6 @@ export interface OrganizationInput {
   ownerName: string;
   ownerEmail: string;
   status: TenantStatus;
-  planId: string;
 }
 
 export type OrganizationUserRole = 'owner' | 'admin' | 'agent' | 'viewer';

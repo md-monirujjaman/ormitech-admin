@@ -31,6 +31,9 @@ export const ROUTES = {
   leads: '/leads',
 
   plans: '/plans',
+  /** What a user can have on top of their plan, and the requests customers send for it. */
+  addonCatalog: '/admin/addon-catalog',
+  addonRequests: '/admin/addon-requests',
   features: '/features',
   ai: '/ai',
   /** AI providers, their keys, the model catalogue, prices and which plans may use each model. */

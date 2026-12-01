@@ -54,7 +54,7 @@ export default function OrganizationDetailPage() {
   const organizationQuery = useOrganization(organizationId);
   const usageQuery = useOrganizationUsage(organizationId);
   const organization = organizationQuery.data ?? null;
-  const { catalog, plans, plan, resolved, isLoading: entitlementsLoading } = useOrganizationEntitlements(organization);
+  const { catalog, plan, resolved, isLoading: entitlementsLoading } = useOrganizationEntitlements(organization);
 
   const updateOrganization = useUpdateOrganization(organizationId);
   const setStatus = useSetOrganizationStatus(organizationId);
@@ -283,7 +283,6 @@ export default function OrganizationDetailPage() {
         open={editOpen}
         onOpenChange={setEditOpen}
         organization={organization}
-        plans={plans}
         isPending={updateOrganization.isPending}
         error={updateOrganization.error}
         onSubmit={(values) => updateOrganization.mutate(values, { onSuccess: () => setEditOpen(false) })}

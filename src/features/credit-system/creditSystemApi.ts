@@ -40,7 +40,6 @@ export const creditSystemApi = {
 
   accounts: (q: string) => unwrap<CreditAccountList>(axiosClient.get('/admin/ai/credit-accounts', q ? { params: { q } } : undefined)),
   account: (userId: string) => unwrap<CreditAccount>(axiosClient.get(`/admin/ai/credit-accounts/${userId}`)),
-  setAccountPlan: (userId: string, planSlug: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/plan`, { planSlug })),
 
   setAccountHold: (userId: string, held: boolean, reason: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/hold`, reason ? { held, reason } : { held })),
 

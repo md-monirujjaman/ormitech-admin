@@ -1,4 +1,5 @@
 import {
+  Inbox,
   Activity,
   ArrowUpRight,
   BarChart3,
@@ -95,7 +96,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Plans', href: ROUTES.plans, icon: Package, permission: 'plans.read' },
       { label: 'Features & Limits', href: ROUTES.features, icon: Sparkles, permission: 'features.read' },
       soon('Feature Flags', 'feature-flags', Flag),
-      soon('Add-ons', 'add-ons', Puzzle),
+      { label: 'Add-ons', href: ROUTES.addonCatalog, icon: Puzzle, permission: 'plans.read' },
+      { label: 'Add-on requests', href: ROUTES.addonRequests, icon: Inbox, permission: 'plans.read' },
       { label: 'Channels', href: ROUTES.channels, icon: Radio, permission: 'channels.read' },
     ],
   },

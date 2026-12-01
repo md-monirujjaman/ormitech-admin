@@ -46,7 +46,7 @@ export default function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Platform Users" description="Everyone with a workspace login, across every organization. To change someone's access, open their organization." showMockNotice={false} />
+      <PageHeader title="Platform Users" description="Everyone with a workspace login, across every organization. To change someone's access, open their organization. To change their plan, open Plan & features." showMockNotice={false} />
 
       <div className="flex flex-wrap items-center gap-2">
         <div className="relative min-w-56 flex-1">
@@ -91,6 +91,7 @@ export default function UsersPage() {
                 <TableHead>Workspaces</TableHead>
                 <TableHead>Last active</TableHead>
                 <TableHead>Joined</TableHead>
+                <TableHead />
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -98,7 +99,9 @@ export default function UsersPage() {
                 <TableRow key={user.id}>
                   <TableCell>
                     <div className="min-w-0">
-                      <p className="truncate font-medium text-foreground">{user.name}</p>
+                      <Link to={`${ROUTES.users}/${user.id}`} className="truncate font-medium text-foreground hover:underline">
+                        {user.name}
+                      </Link>
                       <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     </div>
                   </TableCell>
@@ -124,6 +127,11 @@ export default function UsersPage() {
                   </TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(user.lastActiveAt)}</TableCell>
                   <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(user.createdAt)}</TableCell>
+                  <TableCell className="whitespace-nowrap text-right">
+                    <Link to={`${ROUTES.users}/${user.id}`} className="text-sm text-primary hover:underline" aria-label={`Plan and features of ${user.name}`}>
+                      Plan &amp; features
+                    </Link>
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>
