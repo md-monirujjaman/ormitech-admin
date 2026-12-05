@@ -8,6 +8,7 @@ import { PlanAndFeaturesPanel } from '../components/PlanAndFeaturesPanel';
 import { subscription, USER } from './fixtures';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: () => false }) }));
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 const show = (data: ReturnType<typeof subscription>, canWrite = true) => renderWithClient(<MemoryRouter><PlanAndFeaturesPanel subscription={data} canWrite={canWrite} /></MemoryRouter>);
