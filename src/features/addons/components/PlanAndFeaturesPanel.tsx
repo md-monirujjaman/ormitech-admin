@@ -10,6 +10,7 @@ import { Label } from '@/components/ui/label';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { apiErrorMessage } from '@/lib/apiError';
 import { ROUTES } from '@/lib/constants';
+import { CreditBudgetCard } from './CreditBudgetCard';
 import { useGrantAddon, useRevokeAddon, useSetUserPlan } from '../hooks';
 import { FEATURE_LABELS, featureLabel, limitLabel, limitText, unitText } from '../labels';
 import type { UserSubscription } from '../types';
@@ -125,6 +126,8 @@ export function PlanAndFeaturesPanel({ subscription, canWrite }: { subscription:
           <p className="text-xs text-muted-foreground">Now on {plan.name}. To change what a plan includes, edit it on the Plans page.</p>
         </CardContent>
       </Card>
+
+      <CreditBudgetCard userId={user.id} />
 
       <Card>
         <CardHeader>
