@@ -143,3 +143,34 @@ describe('PlanAndFeaturesPanel', () => {
     expect(screen.queryByLabelText('Add-on')).toBeNull();
   });
 });
+
+describe('CreditBudgetCard in the panel', () => {
+  beforeEach(() => vi.clearAllMocks());
+  const wallet = (over = {}) => ({ organizationId: 'w1', allocatedUsd: '1', allocatedCredits: '1000', availableCredits: '250', heldCredits: '0', usedCredits: '750', ...over });
+  const serveAccount = (w: ReturnType<typeof wallet>) =>
+    http.get.mockImplementation(async (path: string) => {
+      if (path === `/admin/ai/credit-accounts/${USER}`) return ok({ user: { userId: USER, email: 'x', name: 'x' }, plan: { slug: 'free', updatedAt: null }, hold: { active: false, reason: null, since: null }, wallet: w, workspaces: [], allocations: [], recentUse: [] });
+      throw new Error(`unexpected GET ${path}`);
+    });
+
+  it('shows how much of the budget is used, live from the credit account', async () => {
+    serveAccount(wallet());
+    show(subscription());
+    expect(await screen.findByText('75%')).toBeTruthy();
+    expect(screen.getByText('750 credits')).toBeTruthy();
+    expect(screen.getByText('250 credits')).toBeTruthy();
+    expect(screen.getByText(/of plan budget/)).toBeTruthy();
+  });
+
+  it('says when the budget is used up', async () => {
+    serveAccount(wallet({ availableCredits: '0', usedCredits: '1000' }));
+    show(subscription());
+    expect(await screen.findByText('The budget is used up.')).toBeTruthy();
+  });
+
+  it('says the figures are not available instead of showing zero', async () => {
+    http.get.mockRejectedValue(apiFailure(403, 'Forbidden'));
+    show(subscription());
+    expect(await screen.findByText(/credit figures are not available/)).toBeTruthy();
+  });
+});
