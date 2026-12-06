@@ -21,6 +21,7 @@ import { formatBillingDate, formatCurrency } from '@/lib/billing';
 import { INVOICE_STATUSES, type Invoice, type InvoiceStatus } from '@/types/billing';
 import { isMockDataSource } from '@/api/dataSource';
 import { InvoiceActions, NewInvoiceDialog } from '@/features/billing-ops/components/InvoiceOps';
+import { useBillingDefaults } from '@/features/tax-currency/hooks';
 
 const PAGE_SIZE = 10;
 
@@ -28,6 +29,7 @@ export default function InvoicesPage() {
   const { can } = usePermissions();
   const canWrite = can('invoices.write');
   const canManage = !isMockDataSource && can('ai_credits.write');
+  const billingDefaults = useBillingDefaults(canManage);
   const [creating, setCreating] = useState(false);
 
   const [query, setQuery] = useState('');
@@ -197,7 +199,7 @@ export default function InvoicesPage() {
         </Dialog>
       )}
 
-      {creating && <NewInvoiceDialog organizations={organizations.map((organization) => ({ id: organization.id, name: organization.name }))} onClose={() => setCreating(false)} />}
+      {creating && <NewInvoiceDialog organizations={organizations.map((organization) => ({ id: organization.id, name: organization.name }))} defaults={billingDefaults} onClose={() => setCreating(false)} />}
 
       {downloadNotice && (
         <Dialog open onOpenChange={(open) => !open && setDownloadNotice(null)}>

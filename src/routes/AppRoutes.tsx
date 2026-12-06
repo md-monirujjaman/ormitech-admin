@@ -58,6 +58,14 @@ const FeatureFlagsPage = lazy(() => import('@/features/platform-settings/pages/F
 const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/MaintenancePage'));
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
+const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
+const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
+const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
+const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
+const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
+const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
+const RefundsPage = lazy(() => import('@/features/refunds/pages/RefundsPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -100,6 +108,14 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.maintenanceMode,
   ROUTES.generalSettings,
   ROUTES.systemConfiguration,
+  ROUTES.databaseBackups,
+  ROUTES.aiUsageCosts,
+  ROUTES.aiLogs,
+  ROUTES.loginHistory,
+  ROUTES.apiMonitoring,
+  ROUTES.webhookMonitoring,
+  ROUTES.taxCurrency,
+  ROUTES.refunds,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -613,6 +629,101 @@ export function AppRoutes() {
               <AdminRoute permission="settings.read">
                 <Lazy label="Loading the configuration…">
                   <SystemConfigurationPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.databaseBackups}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading the database overview…">
+                  <DatabaseBackupsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.aiUsageCosts}
+            element={
+              <AdminRoute permission="ai_credits.read">
+                <Lazy label="Loading AI usage…">
+                  <UsageCostsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.aiLogs}
+            element={
+              <AdminRoute permission="ai_credits.read">
+                <Lazy label="Loading the AI logs…">
+                  <AiLogsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.loginHistory}
+            element={
+              <AdminRoute permission="security.read">
+                <Lazy label="Loading the sign-in history…">
+                  <LoginHistoryPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          {/* Placeholders for pages that turned out to already exist elsewhere: old links land where the feature is. */}
+          <Route path="/soon/customer-activity" element={<Navigate to={ROUTES.auditLogs} replace />} />
+          <Route path="/soon/prompt-templates" element={<Navigate to={ROUTES.aiProviders} replace />} />
+          <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
+          <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
+          <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.apiMonitoring}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading API monitoring…">
+                  <ApiMonitoringPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.webhookMonitoring}
+            element={
+              <AdminRoute permission="webhooks.read">
+                <Lazy label="Loading webhook events…">
+                  <WebhookMonitoringPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.taxCurrency}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading tax and currency…">
+                  <TaxCurrencyPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.refunds}
+            element={
+              <AdminRoute permission="payments.write">
+                <Lazy label="Loading refunds…">
+                  <RefundsPage />
                 </Lazy>
               </AdminRoute>
             }

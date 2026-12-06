@@ -42,13 +42,20 @@ export const ROUTES = {
   aiCreditSystem: '/ai/credit-system',
   /** The client dashboard's AI Agent: its models and the answers that got a thumbs down. */
   dashboardAgent: '/ai/dashboard-agent',
+  /** Platform-wide AI usage and the cost the provider reported, and every request and failed call. */
+  aiUsageCosts: '/ai/usage-costs',
+  aiLogs: '/ai/logs',
   channels: '/channels',
 
   billing: '/billing',
   subscriptions: '/subscriptions',
   payments: '/payments',
+  /** Money returned to customers outside OrmiTech, written down. */
+  refunds: '/refunds',
   invoices: '/invoices',
   usage: '/usage',
+  /** What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. */
+  taxCurrency: '/tax-currency',
   storage: '/storage',
 
   docs: '/docs',
@@ -59,10 +66,16 @@ export const ROUTES = {
   tutorials: '/tutorials',
 
   systemHealth: '/system-health',
+  /** How the API itself behaves: request volume, status codes, errors and latency per route. */
+  apiMonitoring: '/api-monitoring',
+  /** What Meta has delivered to the webhook, and what became of each event. */
+  webhookMonitoring: '/webhook-monitoring',
 
   adminUsers: '/admin-users',
   roles: '/roles',
   auditLogs: '/audit-logs',
+  /** Every attempt to sign in to the panel, and what came of it. */
+  loginHistory: '/login-history',
 
   email: '/email',
   /** One template's editor: `/email/templates/<key>`. */
@@ -76,4 +89,6 @@ export const ROUTES = {
   maintenanceMode: '/maintenance',
   generalSettings: '/settings/general',
   systemConfiguration: '/settings/system',
+  /** The live database, the newest backups in the bucket, and the restore-test log. */
+  databaseBackups: '/database-backups',
 } as const;
