@@ -64,6 +64,7 @@ const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPa
 const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
+const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -112,6 +113,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.loginHistory,
   ROUTES.apiMonitoring,
   ROUTES.webhookMonitoring,
+  ROUTES.taxCurrency,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -678,6 +680,7 @@ export function AppRoutes() {
           <Route path="/soon/customer-activity" element={<Navigate to={ROUTES.auditLogs} replace />} />
           <Route path="/soon/prompt-templates" element={<Navigate to={ROUTES.aiProviders} replace />} />
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
+          <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
 
           <Route
@@ -697,6 +700,17 @@ export function AppRoutes() {
               <AdminRoute permission="webhooks.read">
                 <Lazy label="Loading webhook events…">
                   <WebhookMonitoringPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.taxCurrency}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading tax and currency…">
+                  <TaxCurrencyPage />
                 </Lazy>
               </AdminRoute>
             }
