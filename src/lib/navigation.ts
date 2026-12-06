@@ -147,7 +147,7 @@ export const NAV_SECTIONS: NavSection[] = [
       // System Health already shows Redis, every queue and the job outbox, so there is no separate "Queues & Background Jobs" entry.
       { label: 'System Health', href: ROUTES.systemHealth, icon: Activity, permission: 'system.read' },
       soon('API Monitoring', 'api-monitoring', Cpu),
-      soon('Database & Backups', 'database-backups', Database),
+      { label: 'Database & Backups', href: ROUTES.databaseBackups, icon: Database, permission: 'settings.read' },
       soon('Webhooks', 'webhooks', Webhook),
       soon('Application Logs', 'application-logs', Terminal),
       { label: 'Maintenance Mode', href: ROUTES.maintenanceMode, icon: Wrench, permission: 'settings.read' },
