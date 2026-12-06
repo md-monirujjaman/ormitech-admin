@@ -120,7 +120,7 @@ export const NAV_SECTIONS: NavSection[] = [
       soon('Affiliate & Referrals', 'affiliate-referrals', Handshake),
       { label: 'Usage', href: ROUTES.usage, icon: Target, permission: 'usage.read' },
       { label: 'Storage', href: ROUTES.storage, icon: HardDrive, permission: 'storage.read' },
-      soon('Tax & Gateways', 'tax-gateways', Percent),
+      { label: 'Tax & Currency', href: ROUTES.taxCurrency, icon: Percent, permission: 'settings.read' },
     ],
   },
   {

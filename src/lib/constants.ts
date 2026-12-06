@@ -52,6 +52,8 @@ export const ROUTES = {
   payments: '/payments',
   invoices: '/invoices',
   usage: '/usage',
+  /** What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. */
+  taxCurrency: '/tax-currency',
   storage: '/storage',
 
   docs: '/docs',

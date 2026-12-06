@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
@@ -18,7 +18,16 @@ function Problem({ children }: { children?: string }) {
 }
 
 /** A draft invoice for a workspace. The server computes every total from the lines; this form never does. */
-export function NewInvoiceDialog({ organizations, onClose }: { organizations: Array<{ id: string; name: string }>; onClose: () => void }) {
+export function NewInvoiceDialog({
+  organizations,
+  onClose,
+  defaults,
+}: {
+  organizations: Array<{ id: string; name: string }>;
+  onClose: () => void;
+  /** Platform defaults for the currency and tax rate (Tax & Currency). Used only to pre-fill, and only while the person has not typed in that field. */
+  defaults?: { currency: string; taxRate: string };
+}) {
   const create = useCreateInvoice();
   const [organizationId, setOrganizationId] = useState('');
   const [currency, setCurrency] = useState('');
@@ -27,6 +36,13 @@ export function NewInvoiceDialog({ organizations, onClose }: { organizations: Ar
   const [reason, setReason] = useState('');
   const [lines, setLines] = useState([blankLine()]);
   const [problem, setProblem] = useState('');
+  const touched = useRef({ currency: false, taxRate: false });
+  // The defaults may arrive after the dialog opens: fill a field in only if nobody has typed in it.
+  useEffect(() => {
+    if (!defaults) return;
+    if (!touched.current.currency && defaults.currency) setCurrency(defaults.currency);
+    if (!touched.current.taxRate && defaults.taxRate && Number(defaults.taxRate) > 0) setTaxRate(defaults.taxRate);
+  }, [defaults]);
 
   const submit = () => {
     if (!organizationId) return setProblem('Choose the workspace.');
@@ -64,7 +80,10 @@ export function NewInvoiceDialog({ organizations, onClose }: { organizations: Ar
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-currency">Currency</Label>
-              <Input id="inv-currency" value={currency} placeholder="USD" onChange={(event) => setCurrency(event.target.value.toUpperCase())} />
+              <Input id="inv-currency" value={currency} placeholder="USD" onChange={(event) => {
+                  touched.current.currency = true;
+                  setCurrency(event.target.value.toUpperCase());
+                }} />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-discount">Discount (optional)</Label>
@@ -72,7 +91,10 @@ export function NewInvoiceDialog({ organizations, onClose }: { organizations: Ar
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="inv-tax">Tax rate (optional)</Label>
-              <Input id="inv-tax" value={taxRate} inputMode="decimal" placeholder="0.05 is 5%" onChange={(event) => setTaxRate(event.target.value)} />
+              <Input id="inv-tax" value={taxRate} inputMode="decimal" placeholder="0.05 is 5%" onChange={(event) => {
+                  touched.current.taxRate = true;
+                  setTaxRate(event.target.value);
+                }} />
             </div>
           </div>
           <div className="space-y-2">
