@@ -50,6 +50,8 @@ export const ROUTES = {
   billing: '/billing',
   subscriptions: '/subscriptions',
   payments: '/payments',
+  /** Money returned to customers outside OrmiTech, written down. */
+  refunds: '/refunds',
   invoices: '/invoices',
   usage: '/usage',
   /** What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. */

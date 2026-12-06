@@ -65,6 +65,7 @@ const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/Login
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
 const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
+const RefundsPage = lazy(() => import('@/features/refunds/pages/RefundsPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -114,6 +115,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.apiMonitoring,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
+  ROUTES.refunds,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -711,6 +713,17 @@ export function AppRoutes() {
               <AdminRoute permission="settings.read">
                 <Lazy label="Loading tax and currency…">
                   <TaxCurrencyPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.refunds}
+            element={
+              <AdminRoute permission="payments.write">
+                <Lazy label="Loading refunds…">
+                  <RefundsPage />
                 </Lazy>
               </AdminRoute>
             }
