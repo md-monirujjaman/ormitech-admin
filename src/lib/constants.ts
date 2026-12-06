@@ -76,4 +76,6 @@ export const ROUTES = {
   maintenanceMode: '/maintenance',
   generalSettings: '/settings/general',
   systemConfiguration: '/settings/system',
+  /** The live database, the newest backups in the bucket, and the restore-test log. */
+  databaseBackups: '/database-backups',
 } as const;
