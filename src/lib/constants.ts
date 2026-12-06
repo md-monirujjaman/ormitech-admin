@@ -70,4 +70,10 @@ export const ROUTES = {
 
   fastSupport: '/fast-support',
   fastSupportModerators: '/fast-support/moderators',
+
+  /** Runtime platform settings, switched by an administrator without a deploy. */
+  featureFlags: '/flags',
+  maintenanceMode: '/maintenance',
+  generalSettings: '/settings/general',
+  systemConfiguration: '/settings/system',
 } as const;
