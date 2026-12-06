@@ -143,7 +143,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'System Health', href: ROUTES.systemHealth, icon: Activity, permission: 'system.read' },
       { label: 'API Monitoring', href: ROUTES.apiMonitoring, icon: Cpu, permission: 'api.read' },
       { label: 'Database & Backups', href: ROUTES.databaseBackups, icon: Database, permission: 'settings.read' },
-      soon('Webhooks', 'webhooks', Webhook),
+      { label: 'Inbound Webhooks', href: ROUTES.webhookMonitoring, icon: Webhook, permission: 'webhooks.read' },
       soon('Application Logs', 'application-logs', Terminal),
       { label: 'Maintenance Mode', href: ROUTES.maintenanceMode, icon: Wrench, permission: 'settings.read' },
     ],
