@@ -6,6 +6,7 @@ import { isMockDataSource } from '@/api/dataSource';
 import { organizationApi } from '@/api/organizationApi';
 import { Dialog, DialogContent } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { usePermissions } from '@/hooks/usePermissions';
 import { ROUTES } from '@/lib/constants';
 import { cn } from '@/lib/utils';
 import type { SearchResultItem } from '@/types/admin';
@@ -41,6 +42,7 @@ export function GlobalSearch() {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
   const navigate = useNavigate();
+  const { can } = usePermissions();
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
@@ -62,7 +64,8 @@ export function GlobalSearch() {
   const organizationsQuery = useQuery({
     queryKey: ['global-search', 'organizations', term],
     queryFn: () => organizationApi.list({ query: term, page: 1, pageSize: 8 }),
-    enabled: !isMockDataSource && open,
+    // The API refuses organization lookups to roles without access (a content administrator), so do not ask.
+    enabled: !isMockDataSource && open && can('organizations.read'),
     placeholderData: keepPreviousData,
   });
 
