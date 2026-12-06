@@ -115,7 +115,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Subscriptions', href: ROUTES.subscriptions, icon: CreditCard, permission: 'subscriptions.read' },
       { label: 'Payments', href: ROUTES.payments, icon: Wallet, permission: 'payments.read' },
       { label: 'Invoices', href: ROUTES.invoices, icon: Receipt, permission: 'invoices.read' },
-      soon('Refunds', 'refunds', RotateCcw),
+      { label: 'Refunds', href: ROUTES.refunds, icon: RotateCcw, permission: 'payments.write' },
       soon('Coupons & Promos', 'coupons-promos', Ticket),
       soon('Affiliate & Referrals', 'affiliate-referrals', Handshake),
       { label: 'Usage', href: ROUTES.usage, icon: Target, permission: 'usage.read' },
