@@ -54,6 +54,10 @@ const CreditSystemPage = lazy(() => import('@/features/credit-system/pages/Credi
 const BlogEditorPage = lazy(() => import('@/features/blog/pages/BlogEditorPage'));
 const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'));
 const EmailPage = lazy(() => import('@/features/email/pages/EmailPage'));
+const FeatureFlagsPage = lazy(() => import('@/features/platform-settings/pages/FeatureFlagsPage'));
+const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/MaintenancePage'));
+const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
+const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -92,6 +96,10 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.email,
   ROUTES.fastSupport,
   ROUTES.fastSupportModerators,
+  ROUTES.featureFlags,
+  ROUTES.maintenanceMode,
+  ROUTES.generalSettings,
+  ROUTES.systemConfiguration,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -561,6 +569,50 @@ export function AppRoutes() {
               <AdminRoute permission="system.read">
                 <Lazy label="Loading system health…">
                   <ServerHealth />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.featureFlags}
+            element={
+              <AdminRoute permission="feature_flags.read">
+                <Lazy label="Loading feature flags…">
+                  <FeatureFlagsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.maintenanceMode}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading maintenance mode…">
+                  <MaintenancePage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.generalSettings}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading settings…">
+                  <GeneralSettingsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.systemConfiguration}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading the configuration…">
+                  <SystemConfigurationPage />
                 </Lazy>
               </AdminRoute>
             }

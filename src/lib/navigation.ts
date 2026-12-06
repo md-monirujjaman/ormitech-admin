@@ -95,7 +95,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Plans', href: ROUTES.plans, icon: Package, permission: 'plans.read' },
       { label: 'Features & Limits', href: ROUTES.features, icon: Sparkles, permission: 'features.read' },
-      soon('Feature Flags', 'feature-flags', Flag),
+      { label: 'Feature Flags', href: ROUTES.featureFlags, icon: Flag, permission: 'feature_flags.read' },
       { label: 'Add-ons', href: ROUTES.addonCatalog, icon: Puzzle, permission: 'plans.read' },
       { label: 'Add-on requests', href: ROUTES.addonRequests, icon: Inbox, permission: 'plans.read' },
       { label: 'Channels', href: ROUTES.channels, icon: Radio, permission: 'channels.read' },
@@ -150,7 +150,7 @@ export const NAV_SECTIONS: NavSection[] = [
       soon('Database & Backups', 'database-backups', Database),
       soon('Webhooks', 'webhooks', Webhook),
       soon('Application Logs', 'application-logs', Terminal),
-      soon('Maintenance Mode', 'maintenance-mode', Wrench),
+      { label: 'Maintenance Mode', href: ROUTES.maintenanceMode, icon: Wrench, permission: 'settings.read' },
     ],
   },
   {
@@ -186,12 +186,12 @@ export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Settings',
     items: [
-      soon('General Settings', 'general-settings', Settings),
+      { label: 'General Settings', href: ROUTES.generalSettings, icon: Settings, permission: 'settings.read' },
       soon('Branding & White-label', 'branding', Palette),
       soon('Localization', 'localization', Languages),
       soon('Integrations', 'integrations', Blocks),
       soon('Legal & Compliance', 'legal-compliance', Scale),
-      soon('System Configuration', 'system-configuration', SlidersHorizontal),
+      { label: 'System Configuration', href: ROUTES.systemConfiguration, icon: SlidersHorizontal, permission: 'settings.read' },
     ],
   },
 ];
