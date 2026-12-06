@@ -66,6 +66,8 @@ export const ROUTES = {
   adminUsers: '/admin-users',
   roles: '/roles',
   auditLogs: '/audit-logs',
+  /** Every attempt to sign in to the panel, and what came of it. */
+  loginHistory: '/login-history',
 
   email: '/email',
   /** One template's editor: `/email/templates/<key>`. */
