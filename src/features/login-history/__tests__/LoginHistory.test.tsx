@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
@@ -50,7 +50,7 @@ describe('LoginHistoryPage', () => {
     http.get.mockResolvedValue(ok(history({ items: [row({ id: 'e2', outcome: 'failure', reason: 'invalid_credentials', adminId: null, adminName: null, adminEmail: null, emailMasked: 'no***@example.test' })] })));
     page();
     expect(await screen.findByText('no***@example.test')).toBeTruthy();
-    expect(screen.getByText('Failed')).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('Failed')).toBeTruthy();
     expect(screen.getByText('Wrong email or password')).toBeTruthy();
     expect(screen.queryByText('nobody@example.test')).toBeNull();
   });
@@ -58,8 +58,8 @@ describe('LoginHistoryPage', () => {
   it('shows a blocked attempt with why it was paused', async () => {
     http.get.mockResolvedValue(ok(history({ items: [row({ id: 'e3', outcome: 'blocked', reason: 'locked', adminId: null, adminName: null, adminEmail: null, emailMasked: 'ad***@example.test' })] })));
     page();
-    expect(await screen.findByText('Blocked')).toBeTruthy();
-    expect(screen.getByText('Paused after repeated failures')).toBeTruthy();
+    expect(await screen.findByText('Paused after repeated failures')).toBeTruthy();
+    expect(within(screen.getByRole('table')).getByText('Blocked')).toBeTruthy();
   });
 
   it('warns when there are many failures or any blocked attempt', async () => {
