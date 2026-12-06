@@ -670,6 +670,11 @@ export function AppRoutes() {
             }
           />
 
+          {/* Placeholders for pages that turned out to already exist elsewhere: old links land where the feature is. */}
+          <Route path="/soon/customer-activity" element={<Navigate to={ROUTES.auditLogs} replace />} />
+          <Route path="/soon/prompt-templates" element={<Navigate to={ROUTES.aiProviders} replace />} />
+          <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
           {comingSoonItems.map((item) => (
             <Route
               key={item.href}
