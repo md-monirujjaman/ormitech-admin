@@ -62,6 +62,8 @@ export const ROUTES = {
   tutorials: '/tutorials',
 
   systemHealth: '/system-health',
+  /** How the API itself behaves: request volume, status codes, errors and latency per route. */
+  apiMonitoring: '/api-monitoring',
 
   adminUsers: '/admin-users',
   roles: '/roles',
