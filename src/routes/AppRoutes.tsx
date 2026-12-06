@@ -61,6 +61,7 @@ const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
 const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
 const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
+const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -106,6 +107,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.databaseBackups,
   ROUTES.aiUsageCosts,
   ROUTES.aiLogs,
+  ROUTES.loginHistory,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -652,6 +654,17 @@ export function AppRoutes() {
               <AdminRoute permission="ai_credits.read">
                 <Lazy label="Loading the AI logs…">
                   <AiLogsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.loginHistory}
+            element={
+              <AdminRoute permission="security.read">
+                <Lazy label="Loading the sign-in history…">
+                  <LoginHistoryPage />
                 </Lazy>
               </AdminRoute>
             }
