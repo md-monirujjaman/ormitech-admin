@@ -62,6 +62,7 @@ const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages
 const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
 const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
 const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
+const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -108,6 +109,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.aiUsageCosts,
   ROUTES.aiLogs,
   ROUTES.loginHistory,
+  ROUTES.apiMonitoring,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -674,6 +676,17 @@ export function AppRoutes() {
           <Route path="/soon/customer-activity" element={<Navigate to={ROUTES.auditLogs} replace />} />
           <Route path="/soon/prompt-templates" element={<Navigate to={ROUTES.aiProviders} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.apiMonitoring}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading API monitoring…">
+                  <ApiMonitoringPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
 
           {comingSoonItems.map((item) => (
             <Route
