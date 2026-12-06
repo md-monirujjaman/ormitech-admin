@@ -58,6 +58,7 @@ const FeatureFlagsPage = lazy(() => import('@/features/platform-settings/pages/F
 const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/MaintenancePage'));
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
+const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
 /** Routes with a real page — everything else in NAV_SECTIONS renders <ComingSoon> instead. */
@@ -100,6 +101,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.maintenanceMode,
   ROUTES.generalSettings,
   ROUTES.systemConfiguration,
+  ROUTES.databaseBackups,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -613,6 +615,17 @@ export function AppRoutes() {
               <AdminRoute permission="settings.read">
                 <Lazy label="Loading the configuration…">
                   <SystemConfigurationPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.databaseBackups}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading the database overview…">
+                  <DatabaseBackupsPage />
                 </Lazy>
               </AdminRoute>
             }
