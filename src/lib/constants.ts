@@ -42,6 +42,9 @@ export const ROUTES = {
   aiCreditSystem: '/ai/credit-system',
   /** The client dashboard's AI Agent: its models and the answers that got a thumbs down. */
   dashboardAgent: '/ai/dashboard-agent',
+  /** Platform-wide AI usage and the cost the provider reported, and every request and failed call. */
+  aiUsageCosts: '/ai/usage-costs',
+  aiLogs: '/ai/logs',
   channels: '/channels',
 
   billing: '/billing',

@@ -109,8 +109,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Dashboard Agent', href: ROUTES.dashboardAgent, icon: Bot, permission: 'ai_providers.read' },
       { label: 'Credit System', href: ROUTES.aiCreditSystem, icon: Coins, permission: 'ai_credits.read' },
       soon('Prompt Templates', 'prompt-templates', FileText),
-      soon('AI Usage & Costs', 'ai-usage-costs', Gauge),
-      soon('AI Logs', 'ai-logs', ScrollText),
+      { label: 'AI Usage & Costs', href: ROUTES.aiUsageCosts, icon: Gauge, permission: 'ai_credits.read' },
+      { label: 'AI Logs', href: ROUTES.aiLogs, icon: ScrollText, permission: 'ai_credits.read' },
     ],
   },
   {
