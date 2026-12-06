@@ -64,6 +64,8 @@ export const ROUTES = {
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
   apiMonitoring: '/api-monitoring',
+  /** What Meta has delivered to the webhook, and what became of each event. */
+  webhookMonitoring: '/webhook-monitoring',
 
   adminUsers: '/admin-users',
   roles: '/roles',
