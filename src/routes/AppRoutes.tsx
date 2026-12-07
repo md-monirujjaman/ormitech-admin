@@ -33,6 +33,7 @@ const InvoicesPage = lazy(() => import('@/features/invoices/pages/InvoicesPage')
 const UsagePage = lazy(() => import('@/features/usage/pages/UsagePage'));
 const StoragePage = lazy(() => import('@/features/storage/pages/StoragePage'));
 const AdminsPage = lazy(() => import('@/features/admins/pages/AdminsPage'));
+const TwoFactorPage = lazy(() => import('@/features/two-factor/pages/TwoFactorPage'));
 const ProfilePage = lazy(() => import('@/features/profile/pages/ProfilePage'));
 const LeadsPage = lazy(() => import('@/features/leads/pages/LeadsPage'));
 const LeadDetailPage = lazy(() => import('@/features/leads/pages/LeadDetailPage'));
@@ -112,6 +113,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.aiUsageCosts,
   ROUTES.aiLogs,
   ROUTES.loginHistory,
+  ROUTES.twoFactor,
   ROUTES.apiMonitoring,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
@@ -154,6 +156,16 @@ export function AppRoutes() {
             element={
               <Lazy label="Loading your profile…">
                 <ProfilePage />
+              </Lazy>
+            }
+          />
+
+          {/* Every administrator manages their own two-factor, so no permission gate; the platform requirement card is Super Admin only (the API enforces it). */}
+          <Route
+            path={ROUTES.twoFactor}
+            element={
+              <Lazy label="Loading two-factor…">
+                <TwoFactorPage />
               </Lazy>
             }
           />

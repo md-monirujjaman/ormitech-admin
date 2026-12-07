@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { MfaStep } from '@/features/auth/components/MfaStep';
 import { PasswordInput } from '@/features/auth/components/PasswordInput';
 import { AdminLoginShell } from '@/features/auth/components/AdminLoginShell';
 import { ArrowRight, LoaderCircle, Lock, Mail } from 'lucide-react';
@@ -38,18 +39,46 @@ export default function AdminLogin() {
     if (loginError) turnstileRef.current?.reset();
   }, [loginError]);
 
+  // Set once the password is right and a second step is owed; no session exists until it is done.
+  const [challenge, setChallenge] = useState<{ method: 'totp' | 'enroll'; mfaToken: string } | null>(null);
+  const [rememberedEmail, setRemembered] = useState<string | null>(null);
+
   const redirectTo = (location.state as { from?: string } | null)?.from ?? ROUTES.dashboard;
 
   async function onSubmit(values: LoginFormValues) {
     // Decided before the session is written, so it lands in the right place (see `sessionStateStorage`).
     setRememberPreference(remember);
     try {
-      await login({ ...values, turnstileToken });
+      const outcome = await login({ ...values, turnstileToken });
       setRememberedEmail(remember ? values.email : null);
+      if (outcome.kind === 'challenge') {
+        setRemembered(values.email);
+        setChallenge({ method: outcome.method, mfaToken: outcome.mfaToken });
+        return;
+      }
       navigate(redirectTo, { replace: true });
     } catch {
       // Surfaced below via `loginError` — swallow here so react-hook-form doesn't also log an unhandled rejection.
     }
+  }
+
+  if (challenge) {
+    return (
+      <AdminLoginShell
+        title={challenge.method === 'enroll' ? 'Set up two-factor' : 'Two-factor authentication'}
+        subtitle={rememberedEmail ? `Signing in as ${rememberedEmail}` : 'One more step to finish signing in.'}
+      >
+        <MfaStep
+          method={challenge.method}
+          mfaToken={challenge.mfaToken}
+          onDone={() => navigate(redirectTo, { replace: true })}
+          onBack={() => {
+            setChallenge(null);
+            turnstileRef.current?.reset();
+          }}
+        />
+      </AdminLoginShell>
+    );
   }
 
   return (

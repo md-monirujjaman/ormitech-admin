@@ -64,9 +64,38 @@ const toSession = (response: AdminLoginResponse): AuthSession => ({
   expiresAt: new Date(Date.now() + response.expiresIn * 1_000).toISOString(),
 });
 
+/** Sign-in either ends in a session, or says a second step is owed first. No session exists in the second case. */
+export type LoginOutcome =
+  | { kind: 'session'; session: AuthSession }
+  | { kind: 'challenge'; method: 'totp' | 'enroll'; mfaToken: string };
+
+interface AdminMfaChallengeResponse {
+  mfaRequired: true;
+  method: 'totp' | 'enroll';
+  mfaToken: string;
+}
+
+const toOutcome = (response: AdminLoginResponse | AdminMfaChallengeResponse): LoginOutcome =>
+  'mfaRequired' in response
+    ? { kind: 'challenge', method: response.method, mfaToken: response.mfaToken }
+    : { kind: 'session', session: toSession(response) };
+
 export const authApi = {
   login: (credentials: LoginCredentials) =>
-    unwrap<AdminLoginResponse>(axiosClient.post('/admin/auth/login', credentials)).then(toSession),
+    unwrap<AdminLoginResponse | AdminMfaChallengeResponse>(axiosClient.post('/admin/auth/login', credentials)).then(toOutcome),
+
+  /** The second step: a six-digit code, or one recovery code (each works once). */
+  loginMfa: (input: { mfaToken: string; code?: string; recoveryCode?: string }) =>
+    unwrap<AdminLoginResponse>(axiosClient.post('/admin/auth/login/mfa', input)).then(toSession),
+
+  /** Required-2FA sign-in for an account with none yet: issue the secret, then confirm it with a code. */
+  mfaSetupStart: (mfaToken: string) =>
+    unwrap<{ secret: string; otpauthUri: string }>(axiosClient.post('/admin/auth/login/mfa-setup', { mfaToken })),
+
+  mfaSetupConfirm: (mfaToken: string, code: string) =>
+    unwrap<AdminLoginResponse & { recoveryCodes: string[] }>(axiosClient.post('/admin/auth/login/mfa-setup/confirm', { mfaToken, code })).then(
+      (response) => ({ session: toSession(response), recoveryCodes: response.recoveryCodes }),
+    ),
 
   /** The signed-in administrator, re-read from the API rather than trusted from storage. */
   me: () => unwrap<{ admin: AdminApiProfile }>(axiosClient.get('/admin/auth/me')).then((data) => toAdminUser(data.admin)),

@@ -13,6 +13,14 @@ export function useAuth() {
 
   const loginMutation = useMutation({
     mutationFn: (credentials: LoginCredentials) => authApi.login(credentials),
+    // A challenge has no session yet: the second step finishes the sign-in.
+    onSuccess: (outcome) => {
+      if (outcome.kind === 'session') setSession(outcome.session);
+    },
+  });
+
+  const loginMfaMutation = useMutation({
+    mutationFn: (input: { mfaToken: string; code?: string; recoveryCode?: string }) => authApi.loginMfa(input),
     onSuccess: (session) => setSession(session),
   });
 
@@ -46,6 +54,11 @@ export function useAuth() {
     isAuthenticated,
     hasHydrated,
     login: loginMutation.mutateAsync,
+    loginMfa: loginMfaMutation.mutateAsync,
+    mfaSetupStart: authApi.mfaSetupStart,
+    mfaSetupConfirm: authApi.mfaSetupConfirm,
+    /** Written only after the recovery codes have been shown and saved, so a closed tab cannot lose them. */
+    completeSession: setSession,
     isLoggingIn: loginMutation.isPending,
     loginError: loginMutation.error,
     forgotPassword: forgotPasswordMutation.mutateAsync,

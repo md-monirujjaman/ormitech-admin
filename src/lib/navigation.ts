@@ -156,7 +156,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Roles & Permissions', href: ROUTES.roles, icon: KeyRound, permission: 'roles.read' },
       { label: 'Audit Logs', href: ROUTES.auditLogs, icon: ScrollText, permission: 'audit.read' },
       { label: 'Sessions & Login History', href: ROUTES.loginHistory, icon: Laptop, permission: 'security.read' },
-      soon('2FA & Security Policies', 'security-policies', Fingerprint),
+      { label: 'Two-Factor Authentication', href: ROUTES.twoFactor, icon: Fingerprint, permission: 'security.read' },
       soon('Platform API Keys', 'platform-api-keys', Plug),
     ],
   },

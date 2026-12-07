@@ -27,6 +27,8 @@ const REASON: Record<LoginReason, string> = {
   invalid_credentials: 'Wrong email or password',
   account_disabled: 'The account is disabled',
   locked: 'Paused after repeated failures',
+  mfa_failed: 'Wrong two-factor or recovery code',
+  mfa_locked: 'Two-factor step paused after repeated failures',
 };
 
 function Stat({ label, value, hint }: { label: string; value: number; hint?: string }) {
