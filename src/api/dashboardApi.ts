@@ -19,10 +19,11 @@ export type DashboardRange = '7d' | '30d' | '90d';
  */
 export interface DashboardFigure {
   value: number;
-  added: number | null;
-  previousAdded: number | null;
+  /** Optional: an API from before the growth figure does not send these three, and the overview then shows the count alone. */
+  added?: number | null;
+  previousAdded?: number | null;
   change: number | null;
-  totalGrowth: number | null;
+  totalGrowth?: number | null;
 }
 
 /** Everything the platform overview draws, from `GET /admin/dashboard/overview`. Every number is counted from the database. */

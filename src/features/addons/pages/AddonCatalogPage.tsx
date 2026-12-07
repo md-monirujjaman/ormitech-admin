@@ -169,7 +169,7 @@ function EditDialog({ item, onClose }: { item: CatalogItem | 'new'; onClose: () 
 /** The add-on catalogue: what an administrator can give a user on top of their plan. Changes here need no code change. */
 export default function AddonCatalogPage() {
   const { can } = usePermissions();
-  const canWrite = can('plans.write');
+  const canWrite = can('addons.write');
   const query = useAddonCatalog();
   const save = useSaveCatalogItem();
   const remove = useRemoveCatalogItem();

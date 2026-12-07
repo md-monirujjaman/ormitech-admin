@@ -23,17 +23,20 @@ const RANGES: { value: DashboardRange; label: string; days: number }[] = [
   { value: '90d', label: 'Last 90 Days', days: 90 },
 ];
 
+/** A real number. An API that does not send a field (or sends null) gives `undefined`/`null`, and nothing derived from it may reach the screen as "undefined%" or "NaN". */
+const isCount = (value: number | null | undefined): value is number => typeof value === 'number' && Number.isFinite(value);
+
 /**
  * One headline card. The percentage is growth of the TOTAL over the range (`+8.7%`: 25 organizations, 2 of them new). The line under it says how many
  * were added, and how many in the range before, so a quiet month after a busy one reads as "2 new, 10 before" and not as a shrinking platform.
  * No percentage when there is nothing from before the range to measure growth against.
  */
 function stat(id: string, label: string, figure: DashboardFigure, days: number): DashboardStat {
-  const base: DashboardStat = { id, label, value: COUNT.format(figure.value) };
-  if (figure.added !== null && figure.previousAdded !== null) {
+  const base: DashboardStat = { id, label, value: isCount(figure.value) ? COUNT.format(figure.value) : '—' };
+  if (isCount(figure.added) && isCount(figure.previousAdded)) {
     base.detail = `${COUNT.format(figure.added)} new in ${days} days (${COUNT.format(figure.previousAdded)} in the previous ${days})`;
   }
-  if (figure.totalGrowth === null) return base;
+  if (!isCount(figure.totalGrowth)) return base;
   const direction = figure.totalGrowth > 0 ? 'up' : figure.totalGrowth < 0 ? 'down' : 'flat';
   return {
     ...base,

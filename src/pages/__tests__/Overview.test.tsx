@@ -54,6 +54,21 @@ describe('Platform overview', () => {
     expect(screen.getByText(/The percentage is growth of the total over the last 30 days/)).toBeTruthy();
   });
 
+  it('never shows undefined or NaN when the API sends no growth fields (an API from before this change) or nulls', async () => {
+    // The old shape: only `value` and `change`. The new shape with nulls for a state figure. Neither may print "undefined%" or "NaN".
+    const legacy = { value: 25, change: -80 } as unknown as DashboardOverview['totalOrganizations'];
+    http.get.mockResolvedValue(
+      ok(overview({ totalOrganizations: legacy, totalUsers: { value: 3, added: null, previousAdded: null, change: null, totalGrowth: null }, totalConversations: { value: 9, added: Number.NaN, previousAdded: 1, change: null, totalGrowth: Number.NaN } })),
+    );
+    const { container } = renderOverview();
+    await screen.findByText('Total Organizations');
+
+    expect(container.textContent).not.toMatch(/undefined|NaN|Infinity/);
+    expect(screen.getByText('25')).toBeTruthy();
+    // No growth figure -> no percentage at all for these cards, and the old `change` (-80) is not shown as a trend.
+    expect(screen.queryByText('-80%')).toBeNull();
+  });
+
   it('asks again with the range the administrator picks', async () => {
     http.get.mockResolvedValue(ok(overview()));
     renderOverview();
