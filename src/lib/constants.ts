@@ -23,6 +23,7 @@ export const ROUTES = {
   dashboard: '/dashboard',
   /** The signed-in administrator's own account: name, and the password change. */
   profile: '/profile',
+  twoFactor: '/two-factor',
 
   organizations: '/organizations',
   users: '/users',

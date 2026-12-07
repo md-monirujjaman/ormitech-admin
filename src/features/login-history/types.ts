@@ -1,5 +1,5 @@
 export type LoginOutcome = 'success' | 'failure' | 'blocked';
-export type LoginReason = 'ok' | 'invalid_credentials' | 'account_disabled' | 'locked';
+export type LoginReason = 'ok' | 'invalid_credentials' | 'account_disabled' | 'locked' | 'mfa_failed' | 'mfa_locked';
 
 export interface LoginHistoryRow {
   id: string;

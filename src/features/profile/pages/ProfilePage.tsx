@@ -7,6 +7,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { Link } from 'react-router-dom';
+import { ROUTES } from '@/lib/constants';
 import { useAuth } from '@/hooks/useAuth';
 import { apiErrorMessage } from '@/lib/apiError';
 
@@ -228,6 +230,17 @@ export default function ProfilePage() {
                 {isChangingPassword ? 'Changing…' : 'Change password'}
               </Button>
             </form>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Two-factor authentication</CardTitle>
+            <CardDescription>Add a code from an authenticator app to your sign-in, and keep recovery codes for when you lose it.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Button asChild variant="outline">
+              <Link to={ROUTES.twoFactor}>Manage two-factor</Link>
+            </Button>
           </CardContent>
         </Card>
       </div>
