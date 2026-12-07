@@ -23,12 +23,22 @@ const RANGES: { value: DashboardRange; label: string; days: number }[] = [
   { value: '90d', label: 'Last 90 Days', days: 90 },
 ];
 
-/** `12` -> `+12%`, `-3.4` -> `-3.4%`. No change figure at all when the API has nothing to compare with. */
-function stat(id: string, label: string, figure: DashboardFigure): DashboardStat {
-  const base = { id, label, value: COUNT.format(figure.value) };
-  if (figure.change === null) return base;
-  const direction = figure.change > 0 ? 'up' : figure.change < 0 ? 'down' : 'flat';
-  return { ...base, change: { value: `${figure.change > 0 ? '+' : ''}${figure.change}%`, direction } };
+/**
+ * One headline card. The percentage is growth of the TOTAL over the range (`+8.7%`: 25 organizations, 2 of them new). The line under it says how many
+ * were added, and how many in the range before, so a quiet month after a busy one reads as "2 new, 10 before" and not as a shrinking platform.
+ * No percentage when there is nothing from before the range to measure growth against.
+ */
+function stat(id: string, label: string, figure: DashboardFigure, days: number): DashboardStat {
+  const base: DashboardStat = { id, label, value: COUNT.format(figure.value) };
+  if (figure.added !== null && figure.previousAdded !== null) {
+    base.detail = `${COUNT.format(figure.added)} new in ${days} days (${COUNT.format(figure.previousAdded)} in the previous ${days})`;
+  }
+  if (figure.totalGrowth === null) return base;
+  const direction = figure.totalGrowth > 0 ? 'up' : figure.totalGrowth < 0 ? 'down' : 'flat';
+  return {
+    ...base,
+    change: { value: `${figure.totalGrowth > 0 ? '+' : ''}${figure.totalGrowth}%`, direction, label: `Growth of the total over the last ${days} days` },
+  };
 }
 
 /**
@@ -44,11 +54,11 @@ export default function Overview() {
 
   const stats: DashboardStat[] = data
     ? [
-        stat('total-organizations', 'Total Organizations', data.totalOrganizations),
-        stat('active-organizations', 'Active Organizations', data.activeOrganizations),
-        stat('total-users', 'Total Users', data.totalUsers),
-        stat('total-conversations', 'Conversations', data.totalConversations),
-        stat('total-customers', 'Customers', data.totalCustomers),
+        stat('total-organizations', 'Total Organizations', data.totalOrganizations, rangeInfo.days),
+        stat('active-organizations', 'Active Organizations', data.activeOrganizations, rangeInfo.days),
+        stat('total-users', 'Total Users', data.totalUsers, rangeInfo.days),
+        stat('total-conversations', 'Conversations', data.totalConversations, rangeInfo.days),
+        stat('total-customers', 'Customers', data.totalCustomers, rangeInfo.days),
       ]
     : [];
 
@@ -100,7 +110,7 @@ export default function Overview() {
             ))}
           </div>
           <p className="-mt-3 text-xs text-muted-foreground">
-            Trend = added in the {rangeInfo.label.toLowerCase()} compared with the {rangeInfo.days} days before. No trend is shown until there is an earlier period to compare.
+            The percentage is growth of the total over the {rangeInfo.label.toLowerCase()}. The line under each figure is how many were added in that period and in the {rangeInfo.days} days before it. No percentage is shown until something existed before the period.
           </p>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

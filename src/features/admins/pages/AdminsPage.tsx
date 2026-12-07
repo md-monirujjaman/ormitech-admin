@@ -20,7 +20,7 @@ import type { AdminAccount } from '@/types/auth';
 import { AdminFormDialog } from '../components/AdminFormDialog';
 import { AdminSessionsPanel } from '../components/AdminSessionsPanel';
 import { useAdmins, useCreateAdmin, useDeleteAdmin, useUpdateAdmin } from '../hooks';
-import { CONTENT_ADMIN_ROLE, SUPER_ADMIN_ROLE } from '../roles';
+import { CONTENT_ADMIN_ROLE, OPERATOR_ROLE, SUPER_ADMIN_ROLE } from '../roles';
 
 const PAGE_SIZE = 20;
 
@@ -210,6 +210,8 @@ export default function AdminsPage() {
                             </Badge>
                           ) : isContent ? (
                             <Badge variant="outline">Content admin</Badge>
+                          ) : row.roles.length === 0 ? (
+                            <Badge variant="destructive" title="No role: can sign in and manage their own account, nothing else">No role</Badge>
                           ) : (
                             <Badge variant="secondary">Admin</Badge>
                           )}
@@ -229,7 +231,7 @@ export default function AdminsPage() {
                                 // Refused by the API for your own account as well; hidden here so the obvious
                                 // lockout is not offered in the first place.
                                 disabled={isSelf}
-                                onClick={() => setPending({ kind: 'role', admin: row, roles: isSuper ? [] : [SUPER_ADMIN_ROLE] })}
+                                onClick={() => setPending({ kind: 'role', admin: row, roles: isSuper ? [OPERATOR_ROLE] : [SUPER_ADMIN_ROLE] })}
                               >
                                 {isSuper ? 'Remove super admin' : 'Make super admin'}
                               </Button>
@@ -237,7 +239,7 @@ export default function AdminsPage() {
                                 <Button
                                   variant="outline"
                                   size="sm"
-                                  onClick={() => setPending({ kind: 'role', admin: row, roles: isContent ? [] : [CONTENT_ADMIN_ROLE] })}
+                                  onClick={() => setPending({ kind: 'role', admin: row, roles: isContent ? [OPERATOR_ROLE] : [CONTENT_ADMIN_ROLE] })}
                                 >
                                   {isContent ? 'Remove content admin' : 'Make content admin'}
                                 </Button>

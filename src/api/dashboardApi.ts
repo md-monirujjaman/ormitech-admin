@@ -11,10 +11,18 @@ export interface DashboardStats {
 
 export type DashboardRange = '7d' | '30d' | '90d';
 
-/** One headline figure: the count now, and how many were added in the range against the range before (percent; null = no history to compare). */
+/**
+ * One headline figure: the count now, how many were added in the range and in the range before it, and two different percentages.
+ *  - `totalGrowth`: growth of the total over the range (added on top of what existed before it).
+ *  - `change`: the change in how many were ADDED (added against previousAdded). 2 new against 10 new is -80% even while the total grows.
+ * `null` = no history to compare (active organizations is a state, not a count of additions).
+ */
 export interface DashboardFigure {
   value: number;
+  added: number | null;
+  previousAdded: number | null;
   change: number | null;
+  totalGrowth: number | null;
 }
 
 /** Everything the platform overview draws, from `GET /admin/dashboard/overview`. Every number is counted from the database. */

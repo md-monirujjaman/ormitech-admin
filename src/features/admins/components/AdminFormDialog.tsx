@@ -15,7 +15,7 @@ import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { apiErrorMessage } from '@/lib/apiError';
 import type { CreateAdminInput } from '@/types/auth';
-import { CONTENT_ADMIN_ROLE, SUPER_ADMIN_ROLE } from '../roles';
+import { CONTENT_ADMIN_ROLE, OPERATOR_ROLE, SUPER_ADMIN_ROLE } from '../roles';
 
 const schema = z.object({
   email: z.string().trim().min(1, 'Email is required').email('Enter a valid email address'),
@@ -72,7 +72,7 @@ export function AdminFormDialog({
         email: values.email,
         name: values.name,
         password: values.password,
-        roles: values.access === 'super' ? [SUPER_ADMIN_ROLE] : values.access === 'content' ? [CONTENT_ADMIN_ROLE] : [],
+        roles: values.access === 'super' ? [SUPER_ADMIN_ROLE] : values.access === 'content' ? [CONTENT_ADMIN_ROLE] : [OPERATOR_ROLE],
       });
       reset();
       onOpenChange(false);

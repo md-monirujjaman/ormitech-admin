@@ -40,6 +40,9 @@ const ALL_PERMISSIONS: Permission[] = [
   'support.read', 'support.write',
 ];
 
+/** The public-content screens. The API gives them to `content_admin` and `super_admin` only, so an operator (`ADMIN`) must not be shown them. */
+const CONTENT_PERMISSIONS: Permission[] = ['docs.read', 'docs.write', 'blog.read', 'blog.write', 'pricing.read', 'pricing.write', 'announcements.read', 'announcements.write', 'productupdates.read', 'productupdates.write', 'tutorials.read', 'tutorials.write'];
+
 /**
  * Role → permission mapping the Admin UI ships with today. This governs UI visibility only: which nav items,
  * buttons and pages an admin sees. It is not authorization — see the module comment on `usePermissions` in
@@ -58,7 +61,7 @@ export const ROLE_DEFINITIONS: Role[] = [
     name: 'ADMIN',
     label: 'Admin',
     description: 'Full operational access; cannot manage other admin accounts, roles, AI providers, AI credits, email templates, platform settings or feature flags.',
-    permissions: ALL_PERMISSIONS.filter((p) => p !== 'admin_users.write' && p !== 'roles.write' && p !== 'fastsupport.use' && p !== 'fastsupport.moderators' && p !== 'storage.read' && p !== 'ai_providers.read' && p !== 'ai_providers.write' && p !== 'ai_credits.read' && p !== 'ai_credits.write' && p !== 'email.read' && p !== 'email.write' && p !== 'settings.read' && p !== 'settings.write' && p !== 'feature_flags.read' && p !== 'feature_flags.write' && p !== 'security.read' && p !== 'api.read' && p !== 'webhooks.read' && p !== 'payments.write'),
+    permissions: ALL_PERMISSIONS.filter((p) => !CONTENT_PERMISSIONS.includes(p) && p !== 'admin_users.write' && p !== 'roles.write' && p !== 'fastsupport.use' && p !== 'fastsupport.moderators' && p !== 'storage.read' && p !== 'ai_providers.read' && p !== 'ai_providers.write' && p !== 'ai_credits.read' && p !== 'ai_credits.write' && p !== 'email.read' && p !== 'email.write' && p !== 'settings.read' && p !== 'settings.write' && p !== 'feature_flags.read' && p !== 'feature_flags.write' && p !== 'security.read' && p !== 'api.read' && p !== 'webhooks.read' && p !== 'payments.write'),
   },
   {
     name: 'MODERATOR',
