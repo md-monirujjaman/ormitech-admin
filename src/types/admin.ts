@@ -13,7 +13,9 @@ export interface DashboardStat {
   id: string;
   label: string;
   value: string;
-  change?: { value: string; direction: 'up' | 'down' | 'flat' };
+  change?: { value: string; direction: 'up' | 'down' | 'flat'; /** What the percentage measures, for the tooltip and screen readers. */ label?: string };
+  /** A second, plain line under the figure, e.g. how many were added. */
+  detail?: string;
 }
 
 export interface ActivityEvent {

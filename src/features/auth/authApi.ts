@@ -30,12 +30,12 @@ interface AdminLoginResponse {
 /**
  * The API's role names, mapped onto the roles this UI knows how to render.
  *
- * `super_admin` is the only role the API enforces: it gates administrator management, and nothing else.
- * Everyone else is an operator with the same reach minus that — which is exactly the UI's `ADMIN`, defined as
- * every permission except `admin_users.write` and `roles.write`. So the mapping is two cases, and it stays
- * honest as long as the API's rule stays one role.
+ * `super_admin` reaches everything. `operator` (migration 0121; what "no role" used to mean) is the UI's `ADMIN`: the day-to-day routes, not the
+ * platform controls. `moderator` and `content_admin` are staff roles. An administrator with NO role can only sign in and manage their own account,
+ * so they get no UI role and therefore no permissions.
  */
 function toUiRoles(roles: string[]): RoleName[] {
+  if (roles.length === 0) return [];
   if (roles.includes('super_admin')) return ['SUPER_ADMIN'];
   // A moderator runs Fast Support and nothing else; the API refuses them everywhere else too.
   if (roles.every((role) => role === 'moderator') && roles.length > 0) return ['MODERATOR'];

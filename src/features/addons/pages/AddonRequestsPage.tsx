@@ -28,7 +28,7 @@ const formatWhen = (value: string | null) => (value ? new Date(value).toLocaleSt
 /** What customers asked for with the Request button. Granting opens the add-on grant; dismissing just closes the request. */
 export default function AddonRequestsPage() {
   const { can } = usePermissions();
-  const canWrite = can('plans.write');
+  const canWrite = can('addons.write');
   const [status, setStatus] = useState<RequestStatus>('open');
   const query = useAddonRequests(status);
   const catalog = useAddonCatalog();

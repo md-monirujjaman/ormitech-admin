@@ -36,6 +36,7 @@ export function StatCard({ stat }: { stat: DashboardStat }) {
           <p className="text-3xl font-semibold tracking-tight text-foreground">{stat.value}</p>
           {stat.change && DirectionIcon && (
             <span
+              title={stat.change.label}
               className={cn(
                 'mt-0.5 flex items-center gap-0.5 text-xs font-medium',
                 stat.change.direction === 'up' && 'text-success',
@@ -47,6 +48,7 @@ export function StatCard({ stat }: { stat: DashboardStat }) {
               {stat.change.value}
             </span>
           )}
+          {stat.detail && <p className="mt-0.5 text-xs text-muted-foreground">{stat.detail}</p>}
         </div>
       </div>
     </Card>

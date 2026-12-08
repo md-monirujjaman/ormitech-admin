@@ -26,7 +26,7 @@ export const ENFORCED_BY_API: Record<RoleName, string[]> = {
     'Assign and withdraw the super_admin role',
     'Read the administrator audit trail (/admin/audit-logs)',
   ],
-  ADMIN: [],
+  ADMIN: ['Every admin route that is not super_admin-only requires the operator role (or super_admin); an administrator with no role reaches only their own account'],
   MODERATOR: ['Fast Support only (/admin/support); every other admin route refuses a moderator'],
   SUPPORT_ADMIN: [],
   BILLING_ADMIN: [],

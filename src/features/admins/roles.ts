@@ -11,3 +11,9 @@ export const SUPER_ADMIN_ROLE = 'super_admin';
  * `ormitech-api` migration 0030.
  */
 export const CONTENT_ADMIN_ROLE = 'content_admin';
+
+/**
+ * The day-to-day role (organizations, plans, billing, workspace users, support, platform-data reads). Seeded by `ormitech-api` migration 0121, which
+ * gave it to every administrator that held no role. An administrator with NO role can only sign in and manage their own account.
+ */
+export const OPERATOR_ROLE = 'operator';

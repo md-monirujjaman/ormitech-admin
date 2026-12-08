@@ -13,6 +13,8 @@ export type Permission =
   | 'leads.write'
   | 'plans.read'
   | 'plans.write'
+  | 'addons.read'
+  | 'addons.write'
   | 'features.read'
   | 'features.write'
   | 'ai.read'

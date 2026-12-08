@@ -281,7 +281,7 @@ export function AppRoutes() {
           <Route
             path={ROUTES.addonCatalog}
             element={
-              <AdminRoute permission="plans.read">
+              <AdminRoute permission="addons.read">
                 <Lazy label="Loading add-ons…">
                   <AddonCatalogPage />
                 </Lazy>
@@ -291,7 +291,7 @@ export function AppRoutes() {
           <Route
             path={ROUTES.addonRequests}
             element={
-              <AdminRoute permission="plans.read">
+              <AdminRoute permission="addons.read">
                 <Lazy label="Loading add-on requests…">
                   <AddonRequestsPage />
                 </Lazy>
