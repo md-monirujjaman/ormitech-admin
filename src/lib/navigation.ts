@@ -73,7 +73,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
-      soon('Analytics & Reports', 'analytics-reports', BarChart3),
+      { label: 'Analytics & Reports', href: ROUTES.analytics, icon: BarChart3, permission: 'settings.read' },
     ],
   },
   {
@@ -144,7 +144,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'API Monitoring', href: ROUTES.apiMonitoring, icon: Cpu, permission: 'api.read' },
       { label: 'Database & Backups', href: ROUTES.databaseBackups, icon: Database, permission: 'settings.read' },
       { label: 'Inbound Webhooks', href: ROUTES.webhookMonitoring, icon: Webhook, permission: 'webhooks.read' },
-      soon('Application Logs', 'application-logs', Terminal),
+      { label: 'Application Logs', href: ROUTES.applicationLogs, icon: Terminal, permission: 'api.read' },
       { label: 'Maintenance Mode', href: ROUTES.maintenanceMode, icon: Wrench, permission: 'settings.read' },
     ],
   },
@@ -165,8 +165,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Support Desk', href: ROUTES.fastSupport, icon: Headset, permission: 'fastsupport.use' },
       { label: 'Moderators', href: ROUTES.fastSupportModerators, icon: UserCog, permission: 'fastsupport.moderators' },
-      soon('SLA Management', 'sla-management', Timer),
-      soon('Escalations', 'escalations', ArrowUpRight),
+      { label: 'SLA Management', href: ROUTES.sla, icon: Timer, permission: 'settings.read' },
+      { label: 'Escalations', href: ROUTES.escalations, icon: ArrowUpRight, permission: 'settings.read' },
     ],
   },
   {
