@@ -53,7 +53,7 @@ function Preview({ id }: { id: string }) {
  */
 export default function MediaLibraryPage() {
   const { can } = usePermissions();
-  const canDelete = can('storage.write');
+  const canDelete = can('settings.write');
   const [filters, setFilters] = useState<MediaFilters>(EMPTY);
   const [selected, setSelected] = useState<string | null>(null);
   const [confirm, setConfirm] = useState('');
