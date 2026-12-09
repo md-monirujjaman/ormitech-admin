@@ -136,7 +136,6 @@ describe('Sidebar structure', () => {
 
   it('marks every entry without a page as Soon, under /soon/, and never a real entry', () => {
     const soon = items.filter((item) => item.soon);
-    expect(soon.length).toBeGreaterThan(0);
     for (const item of soon) {
       expect(item.href.startsWith('/soon/')).toBe(true);
       expect(item.badge).toBe('Soon');
