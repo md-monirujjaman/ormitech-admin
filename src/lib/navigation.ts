@@ -165,8 +165,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Support Desk', href: ROUTES.fastSupport, icon: Headset, permission: 'fastsupport.use' },
       { label: 'Moderators', href: ROUTES.fastSupportModerators, icon: UserCog, permission: 'fastsupport.moderators' },
-      soon('SLA Management', 'sla-management', Timer),
-      soon('Escalations', 'escalations', ArrowUpRight),
+      { label: 'SLA Management', href: ROUTES.sla, icon: Timer, permission: 'settings.read' },
+      { label: 'Escalations', href: ROUTES.escalations, icon: ArrowUpRight, permission: 'settings.read' },
     ],
   },
   {
