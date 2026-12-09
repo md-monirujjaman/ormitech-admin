@@ -66,6 +66,9 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
+  /** Platform look and the offered languages. */
+  branding: '/branding',
+  localization: '/localization',
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
   apiMonitoring: '/api-monitoring',
