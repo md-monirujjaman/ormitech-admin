@@ -60,11 +60,13 @@ const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/Ma
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const EscalationsPage = lazy(() => import('@/features/sla/pages/EscalationsPage'));
+const SlaPage = lazy(() => import('@/features/sla/pages/SlaPage'));
+const ApplicationLogsPage = lazy(() => import('@/features/application-logs/pages/ApplicationLogsPage'));
+const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'));
 const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
 const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
 const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
-const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'));
-const ApplicationLogsPage = lazy(() => import('@/features/application-logs/pages/ApplicationLogsPage'));
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
 const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
@@ -117,11 +119,13 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.loginHistory,
   ROUTES.twoFactor,
   ROUTES.apiMonitoring,
-  ROUTES.analytics,
-  ROUTES.applicationLogs,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
   ROUTES.refunds,
+  ROUTES.analytics,
+  ROUTES.applicationLogs,
+  ROUTES.sla,
+  ROUTES.escalations,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -702,11 +706,22 @@ export function AppRoutes() {
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
 
           <Route
-            path={ROUTES.analytics}
+            path={ROUTES.escalations}
             element={
               <AdminRoute permission="settings.read">
-                <Lazy label="Loading analytics…">
-                  <AnalyticsPage />
+                <Lazy label="Loading escalations…">
+                  <EscalationsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.sla}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading SLA…">
+                  <SlaPage />
                 </Lazy>
               </AdminRoute>
             }
@@ -718,6 +733,17 @@ export function AppRoutes() {
               <AdminRoute permission="api.read">
                 <Lazy label="Loading application logs…">
                   <ApplicationLogsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.analytics}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading analytics…">
+                  <AnalyticsPage />
                 </Lazy>
               </AdminRoute>
             }

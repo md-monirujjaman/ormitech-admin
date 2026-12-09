@@ -66,6 +66,9 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
+  /** Support SLA targets and the escalation rules (Fast Support). */
+  sla: '/sla-management',
+  escalations: '/escalations',
   analytics: '/analytics',
   /** The latest warnings and errors of the API, from memory. */
   applicationLogs: '/application-logs',
