@@ -3,14 +3,12 @@ import {
   Activity,
   ArrowUpRight,
   BarChart3,
-  BellRing,
   Blocks,
   Bot,
   BrainCircuit,
   BookOpen,
   Building2,
   Coins,
-  CircleHelp,
   CreditCard,
   Cpu,
   Database,
@@ -38,7 +36,6 @@ import {
   Radio,
   Receipt,
   RotateCcw,
-  Scale,
   ScrollText,
   Server,
   Settings,
@@ -57,17 +54,11 @@ import {
   Wallet,
   Webhook,
   Wrench,
-  type LucideIcon,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/constants';
-import type { NavItem, NavSection } from '@/types/navigation';
+import type { NavSection } from '@/types/navigation';
 
-/**
- * The sidebar, in eleven sections. An entry built with `soon` has no page yet: it is shown with a "Soon" tag and opens a placeholder, so
- * the whole planned panel is visible. Its address lives under `/soon/` so it can never be mistaken for a real route.
- */
-const soon = (label: string, slug: string, icon: LucideIcon): NavItem => ({ label, href: `/soon/${slug}`, icon, badge: 'Soon', soon: true });
-
+/** The sidebar, in eleven sections. */
 export const NAV_SECTIONS: NavSection[] = [
   {
     label: 'Overview',
@@ -132,7 +123,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Announcements', href: ROUTES.announcements, icon: Megaphone, permission: 'announcements.read' },
       { label: 'Product Updates', href: ROUTES.productUpdates, icon: Sparkles, permission: 'productupdates.read' },
       { label: 'Tutorials', href: ROUTES.tutorials, icon: GraduationCap, permission: 'tutorials.read' },
-      soon('FAQ & Help Center', 'faq-help-center', CircleHelp),
       { label: 'Media Library', href: ROUTES.media, icon: Image, permission: 'storage.read' },
     ],
   },
@@ -173,7 +163,6 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Communication',
     items: [
       { label: 'Email & Delivery', href: ROUTES.email, icon: Mail, permission: 'email.read' },
-      soon('Notification Templates', 'notification-templates', BellRing),
       { label: 'SMTP & Providers', href: ROUTES.providers, icon: Server, permission: 'email.read' },
     ],
   },
@@ -184,7 +173,6 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Branding & White-label', href: ROUTES.branding, icon: Palette, permission: 'settings.read' },
       { label: 'Localization', href: ROUTES.localization, icon: Languages, permission: 'settings.read' },
       { label: 'Integrations', href: ROUTES.integrations, icon: Blocks, permission: 'api.read' },
-      soon('Legal & Compliance', 'legal-compliance', Scale),
       { label: 'System Configuration', href: ROUTES.systemConfiguration, icon: SlidersHorizontal, permission: 'settings.read' },
     ],
   },
