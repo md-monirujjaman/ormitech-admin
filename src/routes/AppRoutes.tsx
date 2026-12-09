@@ -60,6 +60,8 @@ const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/Ma
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const AffiliatesPage = lazy(() => import('@/features/promotions/pages/AffiliatesPage'));
+const CouponsPage = lazy(() => import('@/features/promotions/pages/CouponsPage'));
 const IntegrationsPage = lazy(() => import('@/features/platform-api-keys/pages/IntegrationsPage'));
 const PlatformApiKeysPage = lazy(() => import('@/features/platform-api-keys/pages/PlatformApiKeysPage'));
 const EscalationsPage = lazy(() => import('@/features/sla/pages/EscalationsPage'));
@@ -130,6 +132,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.escalations,
   ROUTES.platformApiKeys,
   ROUTES.integrations,
+  ROUTES.coupons,
+  ROUTES.affiliates,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -708,6 +712,28 @@ export function AppRoutes() {
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
           <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.affiliates}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading affiliates…">
+                  <AffiliatesPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.coupons}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading coupons…">
+                  <CouponsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
 
           <Route
             path={ROUTES.integrations}
