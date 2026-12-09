@@ -60,11 +60,19 @@ const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/Ma
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const LocalizationPage = lazy(() => import('@/features/branding/pages/LocalizationPage'));
+const BrandingPage = lazy(() => import('@/features/branding/pages/BrandingPage'));
+const AffiliatesPage = lazy(() => import('@/features/promotions/pages/AffiliatesPage'));
+const CouponsPage = lazy(() => import('@/features/promotions/pages/CouponsPage'));
+const IntegrationsPage = lazy(() => import('@/features/platform-api-keys/pages/IntegrationsPage'));
+const PlatformApiKeysPage = lazy(() => import('@/features/platform-api-keys/pages/PlatformApiKeysPage'));
+const EscalationsPage = lazy(() => import('@/features/sla/pages/EscalationsPage'));
+const SlaPage = lazy(() => import('@/features/sla/pages/SlaPage'));
+const ApplicationLogsPage = lazy(() => import('@/features/application-logs/pages/ApplicationLogsPage'));
+const AnalyticsPage = lazy(() => import('@/features/analytics/pages/AnalyticsPage'));
 const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
 const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
 const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
-const BrandingPage = lazy(() => import('@/features/branding/pages/BrandingPage'));
-const LocalizationPage = lazy(() => import('@/features/branding/pages/LocalizationPage'));
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
 const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
@@ -117,11 +125,19 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.loginHistory,
   ROUTES.twoFactor,
   ROUTES.apiMonitoring,
-  ROUTES.branding,
-  ROUTES.localization,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
   ROUTES.refunds,
+  ROUTES.analytics,
+  ROUTES.applicationLogs,
+  ROUTES.sla,
+  ROUTES.escalations,
+  ROUTES.platformApiKeys,
+  ROUTES.integrations,
+  ROUTES.coupons,
+  ROUTES.affiliates,
+  ROUTES.branding,
+  ROUTES.localization,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -702,6 +718,17 @@ export function AppRoutes() {
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
 
           <Route
+            path={ROUTES.localization}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading localization…">
+                  <LocalizationPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
             path={ROUTES.branding}
             element={
               <AdminRoute permission="settings.read">
@@ -713,11 +740,88 @@ export function AppRoutes() {
           />
 
           <Route
-            path={ROUTES.localization}
+            path={ROUTES.affiliates}
             element={
               <AdminRoute permission="settings.read">
-                <Lazy label="Loading localization…">
-                  <LocalizationPage />
+                <Lazy label="Loading affiliates…">
+                  <AffiliatesPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.coupons}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading coupons…">
+                  <CouponsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.integrations}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading integrations…">
+                  <IntegrationsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.platformApiKeys}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading API keys…">
+                  <PlatformApiKeysPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.escalations}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading escalations…">
+                  <EscalationsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.sla}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading SLA…">
+                  <SlaPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.applicationLogs}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading application logs…">
+                  <ApplicationLogsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.analytics}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading analytics…">
+                  <AnalyticsPage />
                 </Lazy>
               </AdminRoute>
             }

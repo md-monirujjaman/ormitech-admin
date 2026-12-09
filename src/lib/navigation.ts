@@ -73,7 +73,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Overview',
     items: [
       { label: 'Dashboard', href: ROUTES.dashboard, icon: LayoutDashboard },
-      soon('Analytics & Reports', 'analytics-reports', BarChart3),
+      { label: 'Analytics & Reports', href: ROUTES.analytics, icon: BarChart3, permission: 'settings.read' },
     ],
   },
   {
@@ -116,8 +116,8 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Payments', href: ROUTES.payments, icon: Wallet, permission: 'payments.read' },
       { label: 'Invoices', href: ROUTES.invoices, icon: Receipt, permission: 'invoices.read' },
       { label: 'Refunds', href: ROUTES.refunds, icon: RotateCcw, permission: 'payments.write' },
-      soon('Coupons & Promos', 'coupons-promos', Ticket),
-      soon('Affiliate & Referrals', 'affiliate-referrals', Handshake),
+      { label: 'Coupons & Promos', href: ROUTES.coupons, icon: Ticket, permission: 'settings.read' },
+      { label: 'Affiliate & Referrals', href: ROUTES.affiliates, icon: Handshake, permission: 'settings.read' },
       { label: 'Usage', href: ROUTES.usage, icon: Target, permission: 'usage.read' },
       { label: 'Storage', href: ROUTES.storage, icon: HardDrive, permission: 'storage.read' },
       { label: 'Tax & Currency', href: ROUTES.taxCurrency, icon: Percent, permission: 'settings.read' },
@@ -144,7 +144,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'API Monitoring', href: ROUTES.apiMonitoring, icon: Cpu, permission: 'api.read' },
       { label: 'Database & Backups', href: ROUTES.databaseBackups, icon: Database, permission: 'settings.read' },
       { label: 'Inbound Webhooks', href: ROUTES.webhookMonitoring, icon: Webhook, permission: 'webhooks.read' },
-      soon('Application Logs', 'application-logs', Terminal),
+      { label: 'Application Logs', href: ROUTES.applicationLogs, icon: Terminal, permission: 'api.read' },
       { label: 'Maintenance Mode', href: ROUTES.maintenanceMode, icon: Wrench, permission: 'settings.read' },
     ],
   },
@@ -157,7 +157,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Audit Logs', href: ROUTES.auditLogs, icon: ScrollText, permission: 'audit.read' },
       { label: 'Sessions & Login History', href: ROUTES.loginHistory, icon: Laptop, permission: 'security.read' },
       { label: 'Two-Factor Authentication', href: ROUTES.twoFactor, icon: Fingerprint, permission: 'security.read' },
-      soon('Platform API Keys', 'platform-api-keys', Plug),
+      { label: 'Platform API Keys', href: ROUTES.platformApiKeys, icon: Plug, permission: 'api.read' },
     ],
   },
   {
@@ -165,8 +165,8 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Support Desk', href: ROUTES.fastSupport, icon: Headset, permission: 'fastsupport.use' },
       { label: 'Moderators', href: ROUTES.fastSupportModerators, icon: UserCog, permission: 'fastsupport.moderators' },
-      soon('SLA Management', 'sla-management', Timer),
-      soon('Escalations', 'escalations', ArrowUpRight),
+      { label: 'SLA Management', href: ROUTES.sla, icon: Timer, permission: 'settings.read' },
+      { label: 'Escalations', href: ROUTES.escalations, icon: ArrowUpRight, permission: 'settings.read' },
     ],
   },
   {
@@ -184,6 +184,9 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Branding & White-label', href: ROUTES.branding, icon: Palette, permission: 'settings.read' },
       { label: 'Localization', href: ROUTES.localization, icon: Languages, permission: 'settings.read' },
       soon('Integrations', 'integrations', Blocks),
+      soon('Branding & White-label', 'branding', Palette),
+      soon('Localization', 'localization', Languages),
+      { label: 'Integrations', href: ROUTES.integrations, icon: Blocks, permission: 'api.read' },
       soon('Legal & Compliance', 'legal-compliance', Scale),
       { label: 'System Configuration', href: ROUTES.systemConfiguration, icon: SlidersHorizontal, permission: 'settings.read' },
     ],

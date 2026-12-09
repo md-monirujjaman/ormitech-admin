@@ -69,6 +69,18 @@ export const ROUTES = {
   /** Platform look and the offered languages. */
   branding: '/branding',
   localization: '/localization',
+  /** Platform coupons and the affiliate programme. */
+  coupons: '/coupons',
+  affiliates: '/affiliates',
+  /** Keys for outside systems, and the read-only integrations overview. */
+  platformApiKeys: '/platform-api-keys',
+  integrations: '/integrations-overview',
+  /** Support SLA targets and the escalation rules (Fast Support). */
+  sla: '/sla-management',
+  escalations: '/escalations',
+  analytics: '/analytics',
+  /** The latest warnings and errors of the API, from memory. */
+  applicationLogs: '/application-logs',
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
   apiMonitoring: '/api-monitoring',
