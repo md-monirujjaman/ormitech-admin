@@ -60,6 +60,8 @@ const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/Ma
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const MediaLibraryPage = lazy(() => import('@/features/providers-media/pages/MediaLibraryPage'));
+const SmtpProvidersPage = lazy(() => import('@/features/providers-media/pages/SmtpProvidersPage'));
 const LocalizationPage = lazy(() => import('@/features/branding/pages/LocalizationPage'));
 const BrandingPage = lazy(() => import('@/features/branding/pages/BrandingPage'));
 const AffiliatesPage = lazy(() => import('@/features/promotions/pages/AffiliatesPage'));
@@ -138,6 +140,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.affiliates,
   ROUTES.branding,
   ROUTES.localization,
+  ROUTES.providers,
+  ROUTES.media,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -716,6 +720,28 @@ export function AppRoutes() {
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
           <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.media}
+            element={
+              <AdminRoute permission="storage.read">
+                <Lazy label="Loading media…">
+                  <MediaLibraryPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.providers}
+            element={
+              <AdminRoute permission="email.read">
+                <Lazy label="Loading providers…">
+                  <SmtpProvidersPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
 
           <Route
             path={ROUTES.localization}
