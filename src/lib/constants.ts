@@ -68,7 +68,7 @@ export const ROUTES = {
 
   /** Keys for outside systems, and the read-only integrations overview. */
   platformApiKeys: '/platform-api-keys',
-  integrations: '/integrations',
+  integrations: '/integrations-overview',
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
   apiMonitoring: '/api-monitoring',
