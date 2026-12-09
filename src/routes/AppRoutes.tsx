@@ -60,6 +60,8 @@ const MaintenancePage = lazy(() => import('@/features/platform-settings/pages/Ma
 const GeneralSettingsPage = lazy(() => import('@/features/platform-settings/pages/GeneralSettingsPage'));
 const SystemConfigurationPage = lazy(() => import('@/features/platform-settings/pages/SystemConfigurationPage'));
 const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages/DatabaseBackupsPage'));
+const IntegrationsPage = lazy(() => import('@/features/platform-api-keys/pages/IntegrationsPage'));
+const PlatformApiKeysPage = lazy(() => import('@/features/platform-api-keys/pages/PlatformApiKeysPage'));
 const EscalationsPage = lazy(() => import('@/features/sla/pages/EscalationsPage'));
 const SlaPage = lazy(() => import('@/features/sla/pages/SlaPage'));
 const ApplicationLogsPage = lazy(() => import('@/features/application-logs/pages/ApplicationLogsPage'));
@@ -126,6 +128,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.applicationLogs,
   ROUTES.sla,
   ROUTES.escalations,
+  ROUTES.platformApiKeys,
+  ROUTES.integrations,
 ]);
 
 const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
@@ -704,6 +708,28 @@ export function AppRoutes() {
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
           <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.integrations}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading integrations…">
+                  <IntegrationsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.platformApiKeys}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading API keys…">
+                  <PlatformApiKeysPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
 
           <Route
             path={ROUTES.escalations}

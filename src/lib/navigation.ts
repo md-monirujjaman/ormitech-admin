@@ -157,7 +157,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Audit Logs', href: ROUTES.auditLogs, icon: ScrollText, permission: 'audit.read' },
       { label: 'Sessions & Login History', href: ROUTES.loginHistory, icon: Laptop, permission: 'security.read' },
       { label: 'Two-Factor Authentication', href: ROUTES.twoFactor, icon: Fingerprint, permission: 'security.read' },
-      soon('Platform API Keys', 'platform-api-keys', Plug),
+      { label: 'Platform API Keys', href: ROUTES.platformApiKeys, icon: Plug, permission: 'api.read' },
     ],
   },
   {
@@ -183,7 +183,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'General Settings', href: ROUTES.generalSettings, icon: Settings, permission: 'settings.read' },
       soon('Branding & White-label', 'branding', Palette),
       soon('Localization', 'localization', Languages),
-      soon('Integrations', 'integrations', Blocks),
+      { label: 'Integrations', href: ROUTES.integrations, icon: Blocks, permission: 'api.read' },
       soon('Legal & Compliance', 'legal-compliance', Scale),
       { label: 'System Configuration', href: ROUTES.systemConfiguration, icon: SlidersHorizontal, permission: 'settings.read' },
     ],

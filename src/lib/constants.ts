@@ -66,6 +66,9 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
+  /** Keys for outside systems, and the read-only integrations overview. */
+  platformApiKeys: '/platform-api-keys',
+  integrations: '/integrations-overview',
   /** Support SLA targets and the escalation rules (Fast Support). */
   sla: '/sla-management',
   escalations: '/escalations',
