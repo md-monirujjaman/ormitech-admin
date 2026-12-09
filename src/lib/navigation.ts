@@ -133,7 +133,7 @@ export const NAV_SECTIONS: NavSection[] = [
       { label: 'Product Updates', href: ROUTES.productUpdates, icon: Sparkles, permission: 'productupdates.read' },
       { label: 'Tutorials', href: ROUTES.tutorials, icon: GraduationCap, permission: 'tutorials.read' },
       soon('FAQ & Help Center', 'faq-help-center', CircleHelp),
-      soon('Media Library', 'media-library', Image),
+      { label: 'Media Library', href: ROUTES.media, icon: Image, permission: 'storage.read' },
     ],
   },
   {
@@ -174,7 +174,7 @@ export const NAV_SECTIONS: NavSection[] = [
     items: [
       { label: 'Email & Delivery', href: ROUTES.email, icon: Mail, permission: 'email.read' },
       soon('Notification Templates', 'notification-templates', BellRing),
-      soon('SMTP & Providers', 'smtp-providers', Server),
+      { label: 'SMTP & Providers', href: ROUTES.providers, icon: Server, permission: 'email.read' },
     ],
   },
   {

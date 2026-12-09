@@ -66,6 +66,9 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
+  /** Outside services status, and the platform-wide stored files. */
+  providers: '/smtp-providers',
+  media: '/media-library',
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
   apiMonitoring: '/api-monitoring',

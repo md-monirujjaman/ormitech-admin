@@ -63,6 +63,8 @@ const DatabaseBackupsPage = lazy(() => import('@/features/database-backups/pages
 const UsageCostsPage = lazy(() => import('@/features/ai-observability/pages/UsageCostsPage'));
 const AiLogsPage = lazy(() => import('@/features/ai-observability/pages/AiLogsPage'));
 const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/LoginHistoryPage'));
+const SmtpProvidersPage = lazy(() => import('@/features/providers-media/pages/SmtpProvidersPage'));
+const MediaLibraryPage = lazy(() => import('@/features/providers-media/pages/MediaLibraryPage'));
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
 const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
@@ -115,6 +117,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.loginHistory,
   ROUTES.twoFactor,
   ROUTES.apiMonitoring,
+  ROUTES.providers,
+  ROUTES.media,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
   ROUTES.refunds,
@@ -696,6 +700,28 @@ export function AppRoutes() {
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
           <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
           <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+
+          <Route
+            path={ROUTES.providers}
+            element={
+              <AdminRoute permission="email.read">
+                <Lazy label="Loading providers…">
+                  <SmtpProvidersPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.media}
+            element={
+              <AdminRoute permission="storage.read">
+                <Lazy label="Loading media…">
+                  <MediaLibraryPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
 
           <Route
             path={ROUTES.apiMonitoring}
