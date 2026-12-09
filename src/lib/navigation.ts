@@ -181,8 +181,8 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Settings',
     items: [
       { label: 'General Settings', href: ROUTES.generalSettings, icon: Settings, permission: 'settings.read' },
-      soon('Branding & White-label', 'branding', Palette),
-      soon('Localization', 'localization', Languages),
+      { label: 'Branding & White-label', href: ROUTES.branding, icon: Palette, permission: 'settings.read' },
+      { label: 'Localization', href: ROUTES.localization, icon: Languages, permission: 'settings.read' },
       { label: 'Integrations', href: ROUTES.integrations, icon: Blocks, permission: 'api.read' },
       soon('Legal & Compliance', 'legal-compliance', Scale),
       { label: 'System Configuration', href: ROUTES.systemConfiguration, icon: SlidersHorizontal, permission: 'settings.read' },

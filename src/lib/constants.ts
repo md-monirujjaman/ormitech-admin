@@ -66,6 +66,9 @@ export const ROUTES = {
   productUpdates: '/product-updates',
   tutorials: '/tutorials',
 
+  /** Platform look and the offered languages. */
+  branding: '/branding',
+  localization: '/localization',
   /** Platform coupons and the affiliate programme. */
   coupons: '/coupons',
   affiliates: '/affiliates',
