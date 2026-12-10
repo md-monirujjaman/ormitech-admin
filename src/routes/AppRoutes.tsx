@@ -50,6 +50,8 @@ const ModeratorsPage = lazy(() => import('@/features/fast-support/pages/Moderato
 const PricingPage = lazy(() => import('@/features/pricing/pages/PricingPage'));
 const DocsPage = lazy(() => import('@/features/docs/pages/DocsPage'));
 const BlogPage = lazy(() => import('@/features/blog/pages/BlogPage'));
+const SiteLogosPage = lazy(() => import('@/features/site-logos/SiteLogosPage'));
+const NewsletterPage = lazy(() => import('@/features/newsletter/NewsletterPage'));
 const AiProvidersPage = lazy(() => import('@/features/ai-catalog/pages/AiProvidersPage'));
 const CreditSystemPage = lazy(() => import('@/features/credit-system/pages/CreditSystemPage'));
 const BlogEditorPage = lazy(() => import('@/features/blog/pages/BlogEditorPage'));
@@ -109,6 +111,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.roles,
   ROUTES.docs,
   ROUTES.blog,
+  ROUTES.siteLogos,
+  ROUTES.newsletter,
   ROUTES.pricing,
   ROUTES.announcements,
   ROUTES.productUpdates,
@@ -471,6 +475,26 @@ export function AppRoutes() {
               <AdminRoute permission="blog.read">
                 <Lazy label="Loading blog…">
                   <BlogPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path={ROUTES.siteLogos}
+            element={
+              <AdminRoute permission="blog.read">
+                <Lazy label="Loading logos…">
+                  <SiteLogosPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+          <Route
+            path={ROUTES.newsletter}
+            element={
+              <AdminRoute permission="blog.read">
+                <Lazy label="Loading newsletter…">
+                  <NewsletterPage />
                 </Lazy>
               </AdminRoute>
             }
