@@ -61,6 +61,8 @@ export const ROUTES = {
 
   docs: '/docs',
   blog: '/blog',
+  siteLogos: '/site-logos',
+  newsletter: '/newsletter',
   pricing: '/pricing',
   announcements: '/announcements',
   productUpdates: '/product-updates',
