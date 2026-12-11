@@ -97,6 +97,8 @@ export const ROUTES = {
   auditLogs: '/audit-logs',
   /** Every attempt to sign in to the panel, and what came of it. */
   loginHistory: '/login-history',
+  /** Workspaces waiting out their 30-day deletion period, failed purges, and what has been erased. */
+  workspaceDeletions: '/workspace-deletions',
 
   email: '/email',
   /** One template's editor: `/email/templates/<key>`. */

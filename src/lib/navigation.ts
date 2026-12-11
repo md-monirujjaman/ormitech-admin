@@ -56,6 +56,7 @@ import {
   Wallet,
   Webhook,
   Wrench,
+  Trash2,
 } from 'lucide-react';
 import { ROUTES } from '@/lib/constants';
 import type { NavSection } from '@/types/navigation';
@@ -73,6 +74,7 @@ export const NAV_SECTIONS: NavSection[] = [
     label: 'Customers',
     items: [
       { label: 'Organizations', href: ROUTES.organizations, icon: Building2, permission: 'organizations.read' },
+      { label: 'Workspace deletions', href: ROUTES.workspaceDeletions, icon: Trash2, permission: 'security.read' },
       { label: 'Users', href: ROUTES.users, icon: Users, permission: 'users.read' },
       { label: 'Conversations', href: ROUTES.conversations, icon: MessageSquare, permission: 'conversations.read' },
       { label: 'Orders', href: ROUTES.orders, icon: ShoppingBag, permission: 'conversations.read' },

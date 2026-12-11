@@ -17,6 +17,7 @@ const Overview = lazy(() => import('@/pages/Overview'));
 const ServerHealth = lazy(() => import('@/pages/ServerHealth'));
 const UsersPage = lazy(() => import('@/features/platform-users/pages/UsersPage'));
 const OrdersPage = lazy(() => import('@/features/platform-orders/pages/OrdersPage'));
+const WorkspaceDeletionsPage = lazy(() => import('@/features/workspace-deletions/pages/WorkspaceDeletionsPage'));
 const OrganizationsPage = lazy(() => import('@/features/organizations/pages/OrganizationsPage'));
 const OrganizationDetailPage = lazy(() => import('@/features/organizations/pages/OrganizationDetailPage'));
 const UserPlanPage = lazy(() => import('@/features/platform-users/pages/UserPlanPage'));
@@ -129,6 +130,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.aiUsageCosts,
   ROUTES.aiLogs,
   ROUTES.loginHistory,
+  ROUTES.workspaceDeletions,
   ROUTES.twoFactor,
   ROUTES.apiMonitoring,
   ROUTES.webhookMonitoring,
@@ -722,6 +724,17 @@ export function AppRoutes() {
               <AdminRoute permission="ai_credits.read">
                 <Lazy label="Loading the AI logs…">
                   <AiLogsPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.workspaceDeletions}
+            element={
+              <AdminRoute permission="security.read">
+                <Lazy label="Loading workspace deletions…">
+                  <WorkspaceDeletionsPage />
                 </Lazy>
               </AdminRoute>
             }
