@@ -7,7 +7,7 @@ import type { DashboardOverview } from '@/api/dashboardApi';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
 import Overview from '@/pages/Overview';
 
-vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn() }));
 // jsdom has no ResizeObserver, which Recharts' ResponsiveContainer needs.
 vi.stubGlobal('ResizeObserver', class { observe() {} unobserve() {} disconnect() {} });
 const http = axiosClient as unknown as Record<'get', Mock>;

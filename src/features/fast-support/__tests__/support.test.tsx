@@ -14,7 +14,7 @@ import SupportDeskPage from '../pages/SupportDeskPage';
 import SupportSessionPage from '../pages/SupportSessionPage';
 import { JoinContext } from '../SupportJoinContext';
 
-vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), patch: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn() }));
 const granted = vi.hoisted(() => ({ list: [] as string[] }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: (permission?: string) => !permission || granted.list.includes(permission) }) }));
 vi.mock('@/components/shared/MockDataNotice', () => ({ MockDataNotice: () => null }));

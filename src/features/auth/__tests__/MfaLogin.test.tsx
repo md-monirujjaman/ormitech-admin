@@ -7,7 +7,7 @@ import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests_
 import { MfaStep } from '@/features/auth/components/MfaStep';
 import { useAuthStore } from '@/store/authStore';
 
-vi.mock('@/api/axiosClient', () => ({ setUnauthorizedHandler: vi.fn(), setAccessToken: vi.fn(), axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/api/axiosClient', () => ({ setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn(), setAccessToken: vi.fn(), axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 const http = axiosClient as unknown as Record<'post', Mock>;
 
 const session = {
