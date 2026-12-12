@@ -22,7 +22,7 @@ export function Sidebar() {
           <img src="/icons/favicon-96.png" alt="OrmiTech" width={32} height={32} className="size-8 shrink-0" />
         ) : (
           <div className="flex min-w-0 items-center gap-2.5">
-            <img src={logoLight} alt="OrmiTech" width={750} height={225} className="h-auto w-[8.5rem] shrink-0 object-contain" />
+            <img src={logoLight} alt="OrmiTech IT" width={1897} height={272} className="h-auto w-[9rem] shrink-0 object-contain" />
             <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">Admin</span>
           </div>
         )}
