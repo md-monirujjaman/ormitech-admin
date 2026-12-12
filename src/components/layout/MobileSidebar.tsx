@@ -13,7 +13,7 @@ export function MobileSidebar() {
       <SheetContent side="left" className="flex w-72 flex-col p-0">
         <SheetHeader className="h-14 flex-row items-center gap-2 border-b border-white/10 px-4">
           <SheetTitle className="flex items-center gap-2.5 leading-none text-sidebar-foreground">
-            <img src={logoLight} alt="OrmiTech" width={750} height={225} className="h-auto w-[8.5rem] shrink-0 object-contain" />
+            <img src={logoLight} alt="OrmiTech IT" width={1897} height={272} className="h-auto w-[9rem] shrink-0 object-contain" />
             <span className="rounded-full border border-white/15 bg-white/5 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-sidebar-foreground/70">Admin</span>
           </SheetTitle>
         </SheetHeader>
