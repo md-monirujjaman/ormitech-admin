@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
-import { setAccessToken, setUnauthorizedHandler } from '@/api/axiosClient';
+import { setAccessToken, setRefreshHandlers, setUnauthorizedHandler } from '@/api/axiosClient';
 import type { AdminUser, AuthSession } from '@/types/auth';
 import { sessionStateStorage } from './sessionStorage';
 
@@ -69,3 +69,16 @@ if (useAuthStore.persist.hasHydrated()) {
 }
 
 setUnauthorizedHandler(() => useAuthStore.getState().logout());
+
+setRefreshHandlers({
+  getRefreshToken: () => useAuthStore.getState().refreshToken,
+  getAccessToken: () => useAuthStore.getState().accessToken,
+  // The stored session is the truth shared by every tab; read it before spending a refresh token. (Storage reads are synchronous.)
+  syncSession: () => {
+    void useAuthStore.persist.rehydrate();
+  },
+  onRefreshed: ({ accessToken, refreshToken }) => {
+    setAccessToken(accessToken);
+    useAuthStore.setState({ accessToken, refreshToken });
+  },
+});

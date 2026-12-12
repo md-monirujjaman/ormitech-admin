@@ -6,7 +6,7 @@ import { axiosClient } from '@/api/axiosClient';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
 import OrdersPage from '../pages/OrdersPage';
 
-vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn() }));
 const http = axiosClient as unknown as Record<'get', Mock>;
 
 const order = (n: number, overrides = {}) => ({

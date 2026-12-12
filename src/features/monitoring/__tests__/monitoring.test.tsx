@@ -10,7 +10,7 @@ import { useAuthStore } from '@/store/authStore';
 import type { MonitoringSnapshot } from '@/types/monitoring';
 import { formatAge, formatBytes, queueLabel } from '../format';
 
-vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn() }));
 const http = axiosClient as unknown as Record<'get', Mock>;
 
 const QUEUES = ['webhook-events', 'ai-replies', 'outgoing-messages', 'ai-follow-ups', 'token-health-checks', 'ai-contact-wait', 'lead-detection', 'gmail-sync', 'support-ai', 'support-notify', 'courier-dispatch'];

@@ -10,7 +10,7 @@ import { NAV_SECTIONS } from '@/lib/navigation';
 import { ROUTES } from '@/lib/constants';
 import UsersPage from '../pages/UsersPage';
 
-vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), delete: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn() }));
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), delete: vi.fn() }, setAccessToken: vi.fn(), setUnauthorizedHandler: vi.fn(), setRefreshHandlers: vi.fn() }));
 const http = axiosClient as unknown as Record<'get' | 'delete', Mock>;
 
 const user = (id: string, overrides = {}) => ({
