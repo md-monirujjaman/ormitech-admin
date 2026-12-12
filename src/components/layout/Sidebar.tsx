@@ -19,7 +19,7 @@ export function Sidebar() {
     >
       <div className={cn('flex h-14 items-center gap-2 border-b border-white/10 px-4', collapsed && 'justify-center px-2')}>
         {collapsed ? (
-          <img src="/icons/favicon.svg" alt="OrmiTech" width={32} height={32} className="size-8 shrink-0 rounded-lg" />
+          <img src="/icons/favicon-96.png" alt="OrmiTech" width={32} height={32} className="size-8 shrink-0" />
         ) : (
           <div className="flex min-w-0 items-center gap-2.5">
             <img src={logoLight} alt="OrmiTech" width={750} height={225} className="h-auto w-[8.5rem] shrink-0 object-contain" />
