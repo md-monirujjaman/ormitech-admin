@@ -68,6 +68,7 @@ const SmtpProvidersPage = lazy(() => import('@/features/providers-media/pages/Sm
 const LocalizationPage = lazy(() => import('@/features/branding/pages/LocalizationPage'));
 const BrandingPage = lazy(() => import('@/features/branding/pages/BrandingPage'));
 const AffiliatesPage = lazy(() => import('@/features/promotions/pages/AffiliatesPage'));
+const CreditPacksPage = lazy(() => import('@/features/credit-packs/pages/CreditPacksPage'));
 const CouponsPage = lazy(() => import('@/features/promotions/pages/CouponsPage'));
 const IntegrationsPage = lazy(() => import('@/features/platform-api-keys/pages/IntegrationsPage'));
 const PlatformApiKeysPage = lazy(() => import('@/features/platform-api-keys/pages/PlatformApiKeysPage'));
@@ -143,6 +144,7 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.platformApiKeys,
   ROUTES.integrations,
   ROUTES.coupons,
+  ROUTES.creditPacks,
   ROUTES.affiliates,
   ROUTES.branding,
   ROUTES.localization,
@@ -808,6 +810,17 @@ export function AppRoutes() {
               <AdminRoute permission="settings.read">
                 <Lazy label="Loading affiliates…">
                   <AffiliatesPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.creditPacks}
+            element={
+              <AdminRoute permission="settings.read">
+                <Lazy label="Loading credit packs…">
+                  <CreditPacksPage />
                 </Lazy>
               </AdminRoute>
             }
