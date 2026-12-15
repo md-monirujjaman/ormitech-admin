@@ -76,6 +76,8 @@ export const ROUTES = {
   localization: '/localization',
   /** Platform coupons and the affiliate programme. */
   coupons: '/coupons',
+  /** The credit packs clients can buy, and their orders. */
+  creditPacks: '/credit-packs',
   affiliates: '/affiliates',
   /** Keys for outside systems, and the read-only integrations overview. */
   platformApiKeys: '/platform-api-keys',

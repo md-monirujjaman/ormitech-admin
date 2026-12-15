@@ -1,0 +1,38 @@
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
+import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
+import { axiosClient } from '@/api/axiosClient';
+import { ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
+import CreditPacksPage from '../pages/CreditPacksPage';
+
+vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
+vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }));
+const http = axiosClient as unknown as Record<'get' | 'post', Mock>;
+
+const pack = { id: 'p1', name: 'Popular', credits: '5000.00000000', price: '2199.00', currency: 'BDT', badge: 'Best value', position: 1, active: true };
+const order = { id: 'o1', organizationId: 'g1', workspace: 'Acme', packName: 'Popular', credits: '5000.00000000', amount: '2199.00', currency: 'BDT', status: 'pending', provider: 'manual', customerReference: 'BKX1', settlementNote: null, paidAt: null, createdAt: '2026-12-15T00:00:00Z' };
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  http.get.mockImplementation((url: string) => Promise.resolve(ok(url.includes('credit-orders') ? [order] : [pack])));
+});
+
+describe('CreditPacksPage', () => {
+  it('lists packs and pending orders, creates a pack, and confirms an order with a note', async () => {
+    http.post.mockResolvedValue(ok({}));
+    vi.spyOn(window, 'prompt').mockReturnValue('bKash BKX1 checked');
+    renderWithClient(<MemoryRouter><CreditPacksPage /></MemoryRouter>);
+    expect(await screen.findByText('Acme')).toBeTruthy();
+    expect(screen.getByText('Best value')).toBeTruthy();
+
+    await userEvent.type(screen.getByLabelText('Pack name'), 'Mini');
+    await userEvent.type(screen.getByLabelText('Credits'), '100');
+    await userEvent.type(screen.getByLabelText('Price'), '99');
+    await userEvent.click(screen.getByRole('button', { name: 'Add pack' }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/billing/credit-packs', expect.objectContaining({ name: 'Mini', credits: '100', price: '99', currency: 'BDT' })));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm payment' }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/billing/credit-orders/o1/settle', { note: 'bKash BKX1 checked' }));
+  });
+});
