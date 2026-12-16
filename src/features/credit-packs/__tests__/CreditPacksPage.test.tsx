@@ -8,14 +8,18 @@ import CreditPacksPage from '../pages/CreditPacksPage';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: () => true }) }));
-const http = axiosClient as unknown as Record<'get' | 'post', Mock>;
+const http = axiosClient as unknown as Record<'get' | 'post' | 'put', Mock>;
 
+const gateways = [
+  { key: 'paystation', label: 'PayStation', enabled: false, mode: 'sandbox', position: 10, customerPaysFee: false, configured: true, requiresCustomerPhone: true, wholeAmountsOnly: true },
+  { key: 'manual', label: 'Manual payment', enabled: true, mode: 'live', position: 90, customerPaysFee: false, configured: true, requiresCustomerPhone: false, wholeAmountsOnly: false },
+];
 const pack = { id: 'p1', name: 'Popular', credits: '5000.00000000', price: '2199.00', currency: 'BDT', badge: 'Best value', position: 1, active: true };
-const order = { id: 'o1', organizationId: 'g1', workspace: 'Acme', packName: 'Popular', credits: '5000.00000000', amount: '2199.00', currency: 'BDT', status: 'pending', provider: 'manual', customerReference: 'BKX1', settlementNote: null, paidAt: null, createdAt: '2026-12-15T00:00:00Z' };
+const order = { id: 'o1', organizationId: 'g1', workspace: 'Acme', packName: 'Popular', credits: '5000.00000000', amount: '2199.00', currency: 'BDT', status: 'pending', provider: 'manual', customerReference: 'BKX1', settlementNote: null, providerPaymentId: null, termsVersion: null, refundNote: null, refundedAt: null, paidAt: null, createdAt: '2026-12-15T00:00:00Z' };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  http.get.mockImplementation((url: string) => Promise.resolve(ok(url.includes('credit-orders') ? [order] : [pack])));
+  http.get.mockImplementation((url: string) => Promise.resolve(ok(url.includes('payment-gateways') ? gateways : url.includes('credit-orders') ? [order] : [pack])));
 });
 
 describe('CreditPacksPage', () => {
@@ -34,5 +38,17 @@ describe('CreditPacksPage', () => {
 
     await userEvent.click(screen.getByRole('button', { name: 'Confirm payment' }));
     await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/billing/credit-orders/o1/settle', { note: 'bKash BKX1 checked' }));
+  });
+
+  it('switches a payment method on, in the mode chosen, and tests it', async () => {
+    http.put.mockResolvedValue(ok(gateways.map((g) => (g.key === 'paystation' ? { ...g, enabled: true } : g))));
+    http.post.mockResolvedValue(ok({ ok: true, message: 'PayStation sandbox accepted the credentials.' }));
+    renderWithClient(<MemoryRouter><CreditPacksPage /></MemoryRouter>);
+    expect(await screen.findByText('PayStation')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByText('PayStation sandbox accepted the credentials.')).toBeTruthy();
+    expect(http.post).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation/test');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Switch on' })[0]!);
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation', { enabled: true, mode: 'sandbox', customerPaysFee: false, position: 10 }));
   });
 });

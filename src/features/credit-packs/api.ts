@@ -23,13 +23,32 @@ export interface CreditOrder {
   credits: string;
   amount: string;
   currency: string;
-  status: 'pending' | 'paid' | 'cancelled' | 'failed' | 'expired';
+  status: 'pending' | 'paid' | 'cancelled' | 'failed' | 'expired' | 'refunded';
   provider: string;
   customerReference: string | null;
   settlementNote: string | null;
+  providerPaymentId: string | null;
+  termsVersion: string | null;
+  refundNote: string | null;
+  refundedAt: string | null;
   paidAt: string | null;
   createdAt: string;
 }
+
+export interface PaymentGateway {
+  key: string;
+  label: string;
+  enabled: boolean;
+  mode: 'sandbox' | 'live';
+  position: number;
+  customerPaysFee: boolean;
+  /** The server has the credentials this gateway needs for its current mode. The credentials themselves are never sent here. */
+  configured: boolean;
+  requiresCustomerPhone: boolean;
+  wholeAmountsOnly: boolean;
+}
+
+export type SaveGatewayInput = { enabled: boolean; mode: 'sandbox' | 'live'; customerPaysFee: boolean; position: number };
 
 /** `/admin/billing/credit-packs` and `/admin/billing/credit-orders` on ormitech-api. Super admins only: the API refuses everyone else. */
 export const creditPacksApi = {
@@ -39,5 +58,9 @@ export const creditPacksApi = {
   removePack: (id: string) => unwrap<null>(axiosClient.delete(`/admin/billing/credit-packs/${id}`)),
   orders: (status: string) => unwrap<CreditOrder[]>(axiosClient.get('/admin/billing/credit-orders', { params: { status } })),
   settle: (id: string, note: string) => unwrap<unknown>(axiosClient.post(`/admin/billing/credit-orders/${id}/settle`, { note })),
+  refund: (id: string, note: string) => unwrap<unknown>(axiosClient.post(`/admin/billing/credit-orders/${id}/refund`, { note })),
+  gateways: () => unwrap<PaymentGateway[]>(axiosClient.get('/admin/billing/payment-gateways')),
+  saveGateway: (key: string, input: SaveGatewayInput) => unwrap<PaymentGateway[]>(axiosClient.put(`/admin/billing/payment-gateways/${key}`, input)),
+  testGateway: (key: string) => unwrap<{ ok: boolean; message: string }>(axiosClient.post(`/admin/billing/payment-gateways/${key}/test`)),
   cancel: (id: string) => unwrap<unknown>(axiosClient.post(`/admin/billing/credit-orders/${id}/cancel`)),
 };
