@@ -9,10 +9,11 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePermissions } from '@/hooks/usePermissions';
 import { apiErrorMessage } from '@/lib/apiError';
+import { GatewaysCard } from '../components/GatewaysCard';
 import { creditPacksApi, type CreditOrder, type CreditPack } from '../api';
 
 const INPUT = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
-const TONE: Record<CreditOrder['status'], 'success' | 'outline' | 'destructive' | 'secondary'> = { paid: 'success', pending: 'secondary', cancelled: 'outline', expired: 'outline', failed: 'destructive' };
+const TONE: Record<CreditOrder['status'], 'success' | 'outline' | 'destructive' | 'secondary'> = { paid: 'success', pending: 'secondary', cancelled: 'outline', expired: 'outline', failed: 'destructive', refunded: 'outline' };
 const EMPTY = { name: '', credits: '', price: '', currency: 'BDT', badge: '', position: '0' };
 
 /**
@@ -36,6 +37,7 @@ export default function CreditPacksPage() {
   });
   const remove = useMutation({ mutationFn: creditPacksApi.removePack, onSuccess: refresh });
   const settle = useMutation({ mutationFn: (input: { id: string; note: string }) => creditPacksApi.settle(input.id, input.note), onSuccess: refresh });
+  const refund = useMutation({ mutationFn: (input: { id: string; note: string }) => creditPacksApi.refund(input.id, input.note), onSuccess: refresh });
   const cancel = useMutation({ mutationFn: creditPacksApi.cancel, onSuccess: refresh });
 
   async function run(work: Promise<unknown>) {
@@ -70,10 +72,17 @@ export default function CreditPacksPage() {
     if (note && note.trim().length >= 3) void run(settle.mutateAsync({ id: order.id, note: note.trim() }));
   };
 
+  const refundOrder = (order: CreditOrder) => {
+    const note = window.prompt(`Refund ${order.amount} ${order.currency} to ${order.workspace}? This takes back ${order.credits.replace(/\.?0+$/, '')} credits (it fails if they are spent). Do the money refund in the gateway panel first, then write its reference:`);
+    if (note && note.trim().length >= 3) void run(refund.mutateAsync({ id: order.id, note: note.trim() }));
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader showMockNotice={false} title="Credit packs & orders" description="The credit packs clients can buy, and their orders. Confirming an order adds its credit once." />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+      <GatewaysCard canWrite={canWrite} onError={setError} />
 
       {canWrite && (
         <Card className="space-y-3 p-4">
@@ -156,6 +165,8 @@ export default function CreditPacksPage() {
             <option value="paid">Paid</option>
             <option value="cancelled">Cancelled</option>
             <option value="failed">Failed</option>
+            <option value="refunded">Refunded</option>
+            <option value="expired">Expired</option>
             <option value="all">All</option>
           </select>
         </div>
@@ -172,7 +183,7 @@ export default function CreditPacksPage() {
                 <TableHead>Workspace</TableHead>
                 <TableHead>Pack</TableHead>
                 <TableHead>Amount</TableHead>
-                <TableHead>Transaction ID</TableHead>
+                <TableHead>Method / transaction ID</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead />
               </TableRow>
@@ -191,11 +202,18 @@ export default function CreditPacksPage() {
                   <TableCell>
                     {order.amount} {order.currency}
                   </TableCell>
-                  <TableCell className="text-xs">{order.customerReference ?? <span className="text-muted-foreground">not added</span>}{order.settlementNote && <span className="block text-muted-foreground">{order.settlementNote}</span>}</TableCell>
+                  <TableCell className="text-xs">
+                    <span className="block font-medium">{order.provider}</span>
+                    {order.providerPaymentId && <span className="block text-muted-foreground">{order.providerPaymentId}</span>}
+                    {order.refundNote && <span className="block text-muted-foreground">refund: {order.refundNote}</span>}
+                    {order.customerReference ?? <span className="text-muted-foreground">not added</span>}{order.settlementNote && <span className="block text-muted-foreground">{order.settlementNote}</span>}</TableCell>
                   <TableCell>
                     <Badge variant={TONE[order.status]}>{order.status}</Badge>
                   </TableCell>
                   <TableCell className="space-x-2 text-right">
+                    {canWrite && order.status === 'paid' && (
+                      <Button size="sm" variant="outline" disabled={refund.isPending} onClick={() => refundOrder(order)}>Refund</Button>
+                    )}
                     {canWrite && order.status === 'pending' && (
                       <>
                         <Button size="sm" disabled={settle.isPending} onClick={() => confirmOrder(order)}>Confirm payment</Button>
