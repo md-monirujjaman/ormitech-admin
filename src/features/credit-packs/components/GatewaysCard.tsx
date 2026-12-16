@@ -30,10 +30,7 @@ export function GatewaysCard({ canWrite, onError }: { canWrite: boolean; onError
     onError(null);
     try {
       await save.mutateAsync({ gateway, change: patch });
-      setTests((current) => {
-        const { [gateway.key]: _dropped, ...rest } = current;
-        return rest;
-      });
+      setTests((current) => Object.fromEntries(Object.entries(current).filter(([key]) => key !== gateway.key)));
     } catch (failure) {
       onError(apiErrorMessage(failure, 'That change could not be saved.'));
     }
