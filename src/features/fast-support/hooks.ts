@@ -27,9 +27,8 @@ function useChange<TInput, TResult>(fn: (input: TInput) => Promise<TResult>) {
 
 export const useAccept = () => useChange((id: string) => fastSupportApi.accept(id));
 export const useReply = () => useChange(({ id, body, file }: { id: string; body: string; file?: File | null }) => fastSupportApi.reply(id, body, file));
-export const useSetAi = () => useChange(({ id, enabled }: { id: string; enabled: boolean }) => fastSupportApi.setAi(id, enabled));
 export const useAddNote = () => useChange(({ id, body }: { id: string; body: string }) => fastSupportApi.addNote(id, body));
-export const useSetStatus = () => useChange(({ id, status }: { id: string; status: 'waiting_for_customer' | 'human_active' | 'ai_troubleshooting' }) => fastSupportApi.setStatus(id, status));
+export const useSetStatus = () => useChange(({ id, status }: { id: string; status: 'waiting_for_customer' | 'human_active' }) => fastSupportApi.setStatus(id, status));
 export const useResolve = () => useChange((id: string) => fastSupportApi.resolve(id));
 export const useReopen = () => useChange((id: string) => fastSupportApi.reopen(id));
 export const useReassign = () => useChange(({ id, moderatorId }: { id: string; moderatorId: string }) => fastSupportApi.reassign(id, moderatorId));

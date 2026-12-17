@@ -1,7 +1,7 @@
 export type SupportStatus = 'waiting_for_moderator' | 'assigned' | 'ai_troubleshooting' | 'human_active' | 'waiting_for_customer' | 'resolved' | 'closed';
 export type SupportScope = 'available' | 'mine' | 'active' | 'waiting' | 'resolved' | 'all';
 
-export const SUPPORT_PERMISSIONS = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.ai.toggle', 'support.notes.create', 'support.resolve', 'support.reopen', 'support.history.view'] as const;
+export const SUPPORT_PERMISSIONS = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.notes.create', 'support.resolve', 'support.reopen', 'support.history.view'] as const;
 export type SupportPermission = (typeof SUPPORT_PERMISSIONS)[number];
 
 export const PERMISSION_LABELS: Record<SupportPermission, string> = {
@@ -9,7 +9,6 @@ export const PERMISSION_LABELS: Record<SupportPermission, string> = {
   'support.accept': 'Accept requests',
   'support.reply': 'Reply to clients',
   'support.manage_assigned': 'Change status of their requests',
-  'support.ai.toggle': 'Turn the AI on or off',
   'support.notes.create': 'Add internal notes',
   'support.resolve': 'Resolve requests',
   'support.reopen': 'Reopen requests',
@@ -45,7 +44,6 @@ export interface SessionListItem {
   assignedModeratorName: string | null;
   assignedToMe: boolean;
   canAccept: boolean;
-  aiEnabled: boolean;
   createdAt: string;
   lastMessageAt: string | null;
 }

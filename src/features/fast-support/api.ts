@@ -18,9 +18,8 @@ export const fastSupportApi = {
     // Left for the browser to set, so the multipart boundary is included.
     return unwrap<SupportMessage>(axiosClient.post(`${BASE}/sessions/${id}/messages`, form, { headers: { 'Content-Type': undefined } }));
   },
-  setAi: (id: string, enabled: boolean) => unwrap<{ sessionId: string; aiEnabled: boolean; status: SupportStatus }>(axiosClient.post(`${BASE}/sessions/${id}/ai`, { enabled })),
   addNote: (id: string, body: string) => unwrap<{ id: string; createdAt: string }>(axiosClient.post(`${BASE}/sessions/${id}/notes`, { body })),
-  setStatus: (id: string, status: 'waiting_for_customer' | 'human_active' | 'ai_troubleshooting') => unwrap<{ sessionId: string; status: SupportStatus }>(axiosClient.post(`${BASE}/sessions/${id}/status`, { status })),
+  setStatus: (id: string, status: 'waiting_for_customer' | 'human_active') => unwrap<{ sessionId: string; status: SupportStatus }>(axiosClient.post(`${BASE}/sessions/${id}/status`, { status })),
   resolve: (id: string) => unwrap<{ sessionId: string; status: SupportStatus }>(axiosClient.post(`${BASE}/sessions/${id}/resolve`)),
   reopen: (id: string) => unwrap<{ sessionId: string; status: SupportStatus }>(axiosClient.post(`${BASE}/sessions/${id}/reopen`)),
   reassign: (id: string, moderatorId: string) => unwrap<{ sessionId: string; moderatorId: string; moderatorName: string }>(axiosClient.post(`${BASE}/sessions/${id}/reassign`, { moderatorId })),

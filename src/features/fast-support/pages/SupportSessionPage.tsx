@@ -7,13 +7,12 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { apiErrorMessage } from '@/lib/apiError';
 import { cn } from '@/lib/utils';
 import { ROUTES } from '@/lib/constants';
 import { fastSupportApi } from '../api';
-import { useAccept, useAddNote, useReopen, useReply, useResolve, useSetAi, useSetStatus, useSupportDetail, useSupportMe } from '../hooks';
+import { useAccept, useAddNote, useReopen, useReply, useResolve, useSetStatus, useSupportDetail, useSupportMe } from '../hooks';
 import { useJoinSupportSession } from '../SupportJoinContext';
 import { formatWhen, STATUS_INFO } from '../status';
 import type { SupportMessage } from '../types';
@@ -82,7 +81,6 @@ export default function SupportSessionPage() {
   const join = useJoinSupportSession();
   const accept = useAccept();
   const reply = useReply();
-  const setAi = useSetAi();
   const addNote = useAddNote();
   const setStatus = useSetStatus();
   const resolve = useResolve();
@@ -149,13 +147,6 @@ export default function SupportSessionPage() {
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3">
-              {perms.has('support.ai.toggle') && mine && !finished && (
-                <label className="flex items-center gap-2 text-xs font-medium">
-                  <Bot className="size-4 text-sky-600" aria-hidden />
-                  AI {session.aiEnabled ? 'on' : 'off'}
-                  <Switch checked={session.aiEnabled} disabled={setAi.isPending} aria-label="AI replies" onCheckedChange={(enabled) => run(() => setAi.mutateAsync({ id, enabled }))} />
-                </label>
-              )}
               {session.canAccept && (
                 <Button size="sm" disabled={accept.isPending} onClick={() => run(() => accept.mutateAsync(id))}>
                   Accept this request
@@ -208,7 +199,7 @@ export default function SupportSessionPage() {
                 <Button type="button" variant="outline" size="icon" aria-label="Attach a file" onClick={() => picker.current?.click()}>
                   <Paperclip className="size-4" aria-hidden />
                 </Button>
-                <Textarea aria-label="Your reply" rows={2} maxLength={5000} value={text} onChange={(event) => setText(event.target.value)} placeholder={session.aiEnabled ? 'Reply to the client (the AI is on)' : 'Reply to the client (the AI is off)'} className="min-h-10 flex-1" />
+                <Textarea aria-label="Your reply" rows={2} maxLength={5000} value={text} onChange={(event) => setText(event.target.value)} placeholder="Reply to the client" className="min-h-10 flex-1" />
                 <Button type="submit" disabled={reply.isPending || (!text.trim() && !file)}>
                   <Send className="size-4" aria-hidden /> Send
                 </Button>
@@ -247,7 +238,7 @@ export default function SupportSessionPage() {
             <h3 className="flex items-center gap-2 text-sm font-semibold">
               <StickyNote className="size-4" aria-hidden /> Internal notes
             </h3>
-            <p className="text-xs text-muted-foreground">Only moderators see these. Never the client, never the AI.</p>
+            <p className="text-xs text-muted-foreground">Only moderators see these. Never the client.</p>
             {data.notes.length === 0 ? (
               <p className="text-sm text-muted-foreground">No notes yet.</p>
             ) : (
