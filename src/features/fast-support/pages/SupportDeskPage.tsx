@@ -63,7 +63,6 @@ function Row({ item, onAccept, accepting, error }: { item: SessionListItem; onAc
             <span>{item.organizationName}</span>
             <span>{formatWhen(item.createdAt)}</span>
             {item.assignedModeratorName && <span>{item.assignedToMe ? 'You are handling this' : `Handled by ${item.assignedModeratorName}`}</span>}
-            <span>AI {item.aiEnabled ? 'on' : 'off'}</span>
           </p>
           {error && (
             <p role="alert" className="mt-2 text-xs font-medium text-destructive">

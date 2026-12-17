@@ -21,7 +21,7 @@ import { useCreateModerator, useModerators, useUpdateModerator } from '../hooks'
 import { formatSeconds, formatWhen, STATUS_INFO } from '../status';
 import { PERMISSION_LABELS, SUPPORT_PERMISSIONS, type Moderator, type SupportPermission } from '../types';
 
-const DEFAULTS: SupportPermission[] = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.ai.toggle', 'support.notes.create', 'support.resolve', 'support.reopen'];
+const DEFAULTS: SupportPermission[] = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.notes.create', 'support.resolve', 'support.reopen'];
 
 function PermissionPicker({ value, onChange }: { value: SupportPermission[]; onChange: (next: SupportPermission[]) => void }) {
   return (

@@ -35,7 +35,6 @@ const item = (overrides = {}) => ({
   assignedModeratorName: null,
   assignedToMe: false,
   canAccept: true,
-  aiEnabled: true,
   createdAt: '2026-11-08T10:00:00.000Z',
   lastMessageAt: '2026-11-08T10:00:00.000Z',
   ...overrides,
@@ -147,7 +146,7 @@ const detail = (overrides: Record<string, unknown> = {}, session: Record<string,
   ...overrides,
 });
 
-const ALL = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.ai.toggle', 'support.notes.create', 'support.resolve', 'support.reopen'];
+const ALL = ['support.view', 'support.accept', 'support.reply', 'support.manage_assigned', 'support.notes.create', 'support.resolve', 'support.reopen'];
 const serveSession = (data = detail(), permissions = ALL, isSuperAdmin = false) =>
   http.get.mockImplementation(async (path: string) => (path.endsWith('/me') ? ok({ isSuperAdmin, isModerator: !isSuperAdmin, permissions }) : path.endsWith('/sessions/s1') ? ok(data) : ok(null)));
 const renderSession = () => renderPage(<SupportSessionPage />, '/fast-support/s1', '/fast-support/:id');
@@ -167,16 +166,6 @@ describe('Support request page', () => {
     expect(screen.getByText('+8801712345678')).toBeTruthy();
     expect(screen.getByText('Looks like billing')).toBeTruthy();
     expect(screen.getByText('You are handling this')).toBeTruthy();
-  });
-
-  it('turns the AI off through the server and shows the new state', async () => {
-    serveSession();
-    http.post.mockResolvedValue(ok({ sessionId: 's1', aiEnabled: false, status: 'human_active' }));
-    renderSession();
-    const toggle = await screen.findByRole('switch', { name: 'AI replies' });
-    expect(toggle.getAttribute('aria-checked')).toBe('true');
-    await userEvent.click(toggle);
-    await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/support/sessions/s1/ai', { enabled: false }));
   });
 
   it('sends a reply as the moderator', async () => {
@@ -201,12 +190,11 @@ describe('Support request page', () => {
     await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/support/sessions/s1/resolve'));
   });
 
-  it('gives a moderator who does not hold the request no reply box, no AI switch, and an Accept button when it is free', async () => {
+  it('gives a moderator who does not hold the request no reply box, and an Accept button when it is free', async () => {
     serveSession(detail({}, { assignedToMe: false, assignedModeratorName: 'Someone', canAccept: false, canReply: false }), ['support.view', 'support.history.view']);
     renderSession();
     await screen.findByRole('list', { name: 'Conversation' });
     expect(screen.queryByLabelText('Your reply')).toBeNull();
-    expect(screen.queryByRole('switch', { name: 'AI replies' })).toBeNull();
     expect(screen.getByText('Only the moderator handling this request can reply.')).toBeTruthy();
   });
 
