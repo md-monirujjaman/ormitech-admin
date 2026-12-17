@@ -11,12 +11,13 @@ import { ErrorState } from '@/components/ui/ErrorState';
 import { Skeleton } from '@/components/ui/skeleton';
 import { usePermissions } from '@/hooks/usePermissions';
 import { apiErrorMessage } from '@/lib/apiError';
+import { LogoCropDialog } from './LogoCropDialog';
 import { siteLogosApi, type SiteLogo } from './siteLogosApi';
 
 const KEY = ['site-logos'] as const;
 
 /**
- * The logos in the website's "Trusted by" strip. Upload a PNG, JPEG or WebP (up to 2 MB), put them in order, hide one for a while,
+ * The logos in the website's "Trusted by" strip. Pick a PNG, JPEG or WebP, fit it in a circle (move and resize), put them in order, hide one for a while,
  * or delete it: a delete is permanent and removes the file from storage too. The website refreshes about a minute after a change.
  */
 export default function SiteLogosPage() {
@@ -26,15 +27,15 @@ export default function SiteLogosPage() {
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<SiteLogo | null>(null);
+  /** Pictures picked but not yet framed and uploaded; the first one is in the crop dialog. */
+  const [queue, setQueue] = useState<File[]>([]);
   const query = useQuery({ queryKey: KEY, queryFn: siteLogosApi.list });
   const refresh = () => queryClient.invalidateQueries({ queryKey: KEY });
   const fail = (error: unknown) => setMessage(apiErrorMessage(error, 'The change was refused.'));
 
   const upload = useMutation({
-    mutationFn: async (files: File[]) => {
-      for (const file of files) await siteLogosApi.upload(file, file.name.replace(/\.[^.]+$/, '').slice(0, 80));
-    },
-    onSuccess: () => { setMessage(null); return refresh(); },
+    mutationFn: (file: File) => siteLogosApi.upload(file, file.name.replace(/\.[^.]+$/, '').slice(0, 80)),
+    onSuccess: () => { setMessage(null); setQueue((current) => current.slice(1)); return refresh(); },
     onError: fail,
   });
   const update = useMutation({ mutationFn: (args: { id: string; patch: { label?: string; sortOrder?: number; active?: boolean } }) => siteLogosApi.update(args.id, args.patch), onSuccess: refresh, onError: fail });
@@ -59,8 +60,8 @@ export default function SiteLogosPage() {
         actions={
           canWrite && (
             <>
-              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) upload.mutate(files); }} />
-              <Button onClick={() => input.current?.click()} disabled={upload.isPending}>
+              <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onChange={(event) => { const files = Array.from(event.target.files ?? []); event.target.value = ''; if (files.length) { setMessage(null); setQueue(files); } }} />
+              <Button onClick={() => input.current?.click()} disabled={upload.isPending || queue.length > 0}>
                 <ImagePlus className="size-4" aria-hidden />
                 {upload.isPending ? 'Uploading…' : 'Upload logos'}
               </Button>
@@ -80,8 +81,8 @@ export default function SiteLogosPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
           {items.map((logo, index) => (
             <Card key={logo.id} className="space-y-3 p-3">
-              <div className="flex h-24 items-center justify-center rounded-lg border border-border bg-muted/30 p-3">
-                <img src={logo.url} alt={logo.label || 'Logo'} className={`max-h-full max-w-full object-contain ${logo.active ? '' : 'opacity-40'}`} />
+              <div className="flex h-28 items-center justify-center rounded-lg border border-border bg-muted/30 p-2">
+                <img src={logo.url} alt={logo.label || 'Logo'} className={`size-24 rounded-full bg-white object-cover ${logo.active ? '' : 'opacity-40'}`} />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <p className="truncate text-sm font-medium">{logo.label || 'Untitled'}</p>
@@ -105,6 +106,8 @@ export default function SiteLogosPage() {
           ))}
         </div>
       )}
+
+      <LogoCropDialog file={queue[0] ?? null} remaining={Math.max(0, queue.length - 1)} busy={upload.isPending} onCancel={() => setQueue((current) => current.slice(1))} onConfirm={(cropped) => upload.mutate(cropped)} />
 
       <ConfirmDialog
         open={deleting !== null}
