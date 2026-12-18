@@ -177,15 +177,47 @@ describe('WebhookMonitoringPage: account notices', () => {
     expect(options).toContain('Account notice');
   });
 
-  it('does not send the account notice kind to the API, which would refuse it, and shows only the notices it returned', async () => {
-    http.get.mockResolvedValue(ok(overview({ events: [notice({ organizationName: 'Notice Shop' }), row({ id: 'm1', kind: 'message', organizationName: 'Message Shop' })] })));
+  const lastParams = () => (http.get.mock.calls[http.get.mock.calls.length - 1] as [string, { params: Record<string, string | number> }])[1].params;
+
+  it('sends the account notice kind to the API like every other filter, with the page limit', async () => {
+    http.get.mockResolvedValue(ok(overview()));
     page();
-    await screen.findByText('Message Shop');
+    await screen.findByText('Alpha Shop');
     await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'account_notice');
-    await waitFor(() => expect(screen.queryByText('Message Shop')).toBeNull());
-    expect(screen.getByText('Notice Shop')).toBeTruthy();
-    const last = http.get.mock.calls[http.get.mock.calls.length - 1] as [string, { params: Record<string, string> }];
-    expect(last[1].params).not.toHaveProperty('kind');
+    await waitFor(() => expect(http.get.mock.calls.some(([, config]) => (config as { params: Record<string, string> }).params.kind === 'account_notice')).toBe(true));
+    expect(http.get.mock.calls[http.get.mock.calls.length - 1]![0]).toBe('/admin/webhook-monitoring');
+    expect(lastParams()).toEqual({ limit: 100, kind: 'account_notice' });
+  });
+
+  it('shows what the API returns for that filter and does not filter it again in the browser', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    page();
+    await screen.findByText('Alpha Shop');
+    http.get.mockResolvedValue(ok(overview({ events: [notice({ id: 'n1', organizationName: 'Notice Shop' }), row({ id: 'm1', kind: 'message', organizationName: 'Message Shop' })] })));
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'account_notice');
+    // The page trusts the API: a message row in the answer is still shown, so any browser-side filtering would be caught here.
+    expect(await screen.findByText('Notice Shop')).toBeTruthy();
+    expect(screen.getByText('Message Shop')).toBeTruthy();
+  });
+
+  it('combines the account notice kind with the other filters in one API request', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    page();
+    await screen.findByText('Alpha Shop');
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'account_notice');
+    await userEvent.selectOptions(screen.getByLabelText('Channel'), 'whatsapp');
+    await userEvent.selectOptions(screen.getByLabelText('Status'), 'ignored');
+    await waitFor(() => expect(lastParams()).toEqual({ limit: 100, kind: 'account_notice', channel: 'whatsapp', status: 'ignored' }));
+  });
+
+  it('stops sending the kind when the filter is cleared', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    page();
+    await screen.findByText('Alpha Shop');
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'account_notice');
+    await waitFor(() => expect(lastParams()).toHaveProperty('kind', 'account_notice'));
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), '');
+    await waitFor(() => expect(lastParams()).not.toHaveProperty('kind'));
   });
 
   it('still sends every other kind to the API', async () => {
