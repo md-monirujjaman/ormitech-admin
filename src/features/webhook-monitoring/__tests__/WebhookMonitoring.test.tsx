@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
-import { describeAttempts, formatMs, reasonOf } from '../format';
+import { describeAttempts, formatMs, KIND_LABEL, REASON, reasonOf } from '../format';
 import WebhookMonitoringPage from '../pages/WebhookMonitoringPage';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
@@ -51,6 +51,34 @@ describe('format helpers', () => {
     expect(describeAttempts({ status: 'failed', failedAttempts: 1, final: false })).toBe('1 failed, will retry');
     expect(describeAttempts({ status: 'failed', failedAttempts: 3, final: true })).toBe('Gave up after 3 attempts');
     expect(describeAttempts({ status: 'ignored', failedAttempts: 0, final: false })).toBe('—');
+  });
+});
+
+const NOTICE_REASONS = ['AMBIGUOUS_WABA', 'UNHANDLED_EVENT', 'SCOPE_NOT_VERIFIED', 'SCOPE_MISMATCH', 'NUMBER_NOT_IDENTIFIED', 'NUMBER_NOT_MATCHED', 'NUMBER_AMBIGUOUS', 'NOT_IN_ERROR', 'CREDENTIALS_NOT_VALID'];
+
+describe('account notices', () => {
+  it('has a readable label for the kind, so it can be filtered and shown', () => {
+    expect(KIND_LABEL.account_notice).toBe('Account notice');
+  });
+
+  it.each(NOTICE_REASONS)('explains the reason %s in words, not as the raw code', (code) => {
+    const text = reasonOf(code);
+    expect(text).not.toBe(code);
+    expect(text).toMatch(/[a-z]{3,} [a-z]{3,}/);
+  });
+
+  it('has no label that is an empty string, and none that repeats another', () => {
+    const labels = Object.values(REASON);
+    expect(labels.every((label) => label.trim().length > 10)).toBe(true);
+    expect(new Set(labels).size).toBe(labels.length);
+  });
+
+  it.each(['SOME_FUTURE_REASON', 'ECONNRESET', 'x', '<b>bold</b>'])('shows an unknown code %s exactly as it is', (code) => {
+    expect(reasonOf(code)).toBe(code);
+  });
+
+  it('does not treat names inherited from Object as known reasons', () => {
+    for (const code of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'valueOf']) expect(reasonOf(code)).toBe(code);
   });
 });
 
@@ -120,5 +148,51 @@ describe('WebhookMonitoringPage', () => {
     http.get.mockRejectedValue(apiFailure(403, 'Forbidden'));
     page();
     expect(await screen.findByText("Couldn't load webhook monitoring")).toBeTruthy();
+  });
+});
+
+describe('WebhookMonitoringPage: account notices', () => {
+  const notice = (patch: Record<string, unknown> = {}) => row({ id: 'n1', kind: 'account_notice', status: 'ignored', failureCode: 'SCOPE_NOT_VERIFIED', durationMs: 2, ...patch });
+
+  it('shows an account notice by its label, with its reason explained', async () => {
+    http.get.mockResolvedValue(ok(overview({ events: [notice({ organizationName: 'Notice Shop' })] })));
+    page();
+    expect(await screen.findByText('Notice Shop')).toBeTruthy();
+    expect(screen.getAllByText('Account notice').length).toBeGreaterThan(1);
+    expect(screen.getByText(/did not prove it was about this platform/)).toBeTruthy();
+  });
+
+  it('shows a reason added to the API later as the code it is, and a kind it does not know as that kind', async () => {
+    http.get.mockResolvedValue(ok(overview({ events: [notice({ failureCode: 'BRAND_NEW_REASON' }), row({ id: 'k2', kind: 'brand_new_kind' })] })));
+    page();
+    expect(await screen.findByText('BRAND_NEW_REASON')).toBeTruthy();
+    expect(screen.getByText('brand_new_kind')).toBeTruthy();
+  });
+
+  it('offers the account notice kind in the filter', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    page();
+    await screen.findByText('Alpha Shop');
+    const options = Array.from((screen.getByLabelText('Event kind') as HTMLSelectElement).options).map((option) => option.textContent);
+    expect(options).toContain('Account notice');
+  });
+
+  it('does not send the account notice kind to the API, which would refuse it, and shows only the notices it returned', async () => {
+    http.get.mockResolvedValue(ok(overview({ events: [notice({ organizationName: 'Notice Shop' }), row({ id: 'm1', kind: 'message', organizationName: 'Message Shop' })] })));
+    page();
+    await screen.findByText('Message Shop');
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'account_notice');
+    await waitFor(() => expect(screen.queryByText('Message Shop')).toBeNull());
+    expect(screen.getByText('Notice Shop')).toBeTruthy();
+    const last = http.get.mock.calls[http.get.mock.calls.length - 1] as [string, { params: Record<string, string> }];
+    expect(last[1].params).not.toHaveProperty('kind');
+  });
+
+  it('still sends every other kind to the API', async () => {
+    http.get.mockResolvedValue(ok(overview()));
+    page();
+    await screen.findByText('Alpha Shop');
+    await userEvent.selectOptions(screen.getByLabelText('Event kind'), 'comment');
+    await waitFor(() => expect(http.get.mock.calls.some(([, config]) => (config as { params: Record<string, string> }).params.kind === 'comment')).toBe(true));
   });
 });

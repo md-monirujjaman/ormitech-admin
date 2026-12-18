@@ -42,5 +42,5 @@ export interface WebhookMonitoringOverview {
 export interface WebhookFilters {
   channel?: 'facebook' | 'instagram' | 'whatsapp';
   status?: EventStatus;
-  kind?: 'message' | 'status' | 'read' | 'referral' | 'comment';
+  kind?: 'message' | 'status' | 'read' | 'referral' | 'comment' | 'account_notice';
 }
