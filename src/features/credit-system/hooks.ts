@@ -66,3 +66,8 @@ export const useTopUpAccount = () => useSettingsMutation((input: { userId: strin
 export const useSetAccountHold = () => useSettingsMutation((input: { userId: string; held: boolean; reason: string }) => creditSystemApi.setAccountHold(input.userId, input.held, input.reason));
 
 export const useSetAccountPeriod = () => useSettingsMutation((input: { userId: string; periodEnd?: string | null; interval?: 'monthly' | 'yearly' | null; reason: string }) => creditSystemApi.setAccountPeriod(input.userId, { periodEnd: input.periodEnd, interval: input.interval, reason: input.reason }));
+
+export const useRenewalSettings = () => useQuery({ queryKey: [...systemKeys.all, 'renewal-settings'], queryFn: creditSystemApi.renewalSettings, retry: false });
+export const useSaveRenewalSettings = () => useSettingsMutation((input: { graceDays: number; reminderDays: number[]; version: number }) => creditSystemApi.saveRenewalSettings(input));
+export const useExtendAccount = () => useSettingsMutation((input: { userId: string; days: number; reason: string }) => creditSystemApi.extendAccount(input.userId, { days: input.days, reason: input.reason }));
+export const useDowngradeAccount = () => useSettingsMutation((input: { userId: string; reason: string }) => creditSystemApi.downgradeAccount(input.userId, input.reason));

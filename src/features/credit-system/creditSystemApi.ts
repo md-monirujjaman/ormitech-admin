@@ -1,5 +1,5 @@
 import { axiosClient } from '@/api/axiosClient';
-import type { CreditAccount, CreditAccountList, CostUnitInput, HoldInput, CreditMode, CreditSettings, Dashboard, FinancialInput, Filters, GrantBudgetInput, LimitsInput, LimitsList, OperationsPage, PilotWorkspace, PlanBudgetInput, PlanBudgetList, ModelVerificationList, Preview, TurnDetail, VerifyModelInput, WorkspaceBudget, WorkspaceHit } from './types';
+import type { RenewalSettings, CreditAccount, CreditAccountList, CostUnitInput, HoldInput, CreditMode, CreditSettings, Dashboard, FinancialInput, Filters, GrantBudgetInput, LimitsInput, LimitsList, OperationsPage, PilotWorkspace, PlanBudgetInput, PlanBudgetList, ModelVerificationList, Preview, TurnDetail, VerifyModelInput, WorkspaceBudget, WorkspaceHit } from './types';
 
 const unwrap = <T>(promise: Promise<{ data: { data: T } }>) => promise.then((response) => response.data.data);
 const BASE = '/admin/ai/credit-settings';
@@ -45,6 +45,10 @@ export const creditSystemApi = {
   topUpAccount: (userId: string, input: { usd: string; reason: string; idempotencyKey: string }) => unwrap<CreditAccount & { credits: string; replay: boolean }>(axiosClient.post(`/admin/ai/credit-accounts/${userId}/top-up`, input)),
 
   setAccountPeriod: (userId: string, input: { periodEnd?: string | null; interval?: 'monthly' | 'yearly' | null; reason: string }) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/period`, input)),
+  renewalSettings: () => unwrap<RenewalSettings>(axiosClient.get('/admin/ai/credit-accounts/renewal-settings')),
+  saveRenewalSettings: (input: { graceDays: number; reminderDays: number[]; version: number }) => unwrap<RenewalSettings>(axiosClient.put('/admin/ai/credit-accounts/renewal-settings', input)),
+  extendAccount: (userId: string, input: { days: number; reason: string }) => unwrap<CreditAccount>(axiosClient.post(`/admin/ai/credit-accounts/${userId}/extend`, input)),
+  downgradeAccount: (userId: string, reason: string) => unwrap<CreditAccount>(axiosClient.post(`/admin/ai/credit-accounts/${userId}/downgrade`, { reason })),
   setAccountHold: (userId: string, held: boolean, reason: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/hold`, reason ? { held, reason } : { held })),
 
   modelVerifications: () => unwrap<ModelVerificationList>(axiosClient.get(`${BASE}/model-verifications`)),

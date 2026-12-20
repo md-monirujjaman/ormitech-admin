@@ -11,8 +11,8 @@ vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn()
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
 
 const USER = '018f0000-0000-7000-8000-0000000000a1';
-const NO_PERIOD: PlanPeriod = { planSlug: 'free', renewPlanSlug: null, interval: null, periodStart: null, periodEnd: null, graceEndsAt: null, state: 'none', daysLeft: null };
-const GRACE: PlanPeriod = { planSlug: 'growth', renewPlanSlug: 'growth', interval: 'monthly', periodStart: '2026-12-01T10:00:00.000Z', periodEnd: '2026-12-31T10:00:00.000Z', graceEndsAt: '2027-01-07T10:00:00.000Z', state: 'grace', daysLeft: -2 };
+const NO_PERIOD: PlanPeriod = { graceDays: 7, planSlug: 'free', renewPlanSlug: null, interval: null, periodStart: null, periodEnd: null, graceEndsAt: null, state: 'none', daysLeft: null };
+const GRACE: PlanPeriod = { graceDays: 7, planSlug: 'growth', renewPlanSlug: 'growth', interval: 'monthly', periodStart: '2026-12-01T10:00:00.000Z', periodEnd: '2026-12-31T10:00:00.000Z', graceEndsAt: '2027-01-07T10:00:00.000Z', state: 'grace', daysLeft: -2 };
 const list: CreditAccountList = { limit: 25, items: [{ userId: USER, email: 'owner@example.test', name: 'Fixture Owner', planSlug: 'free', period: NO_PERIOD, onHold: false, workspaces: 2, allocatedUsd: '1', allocatedCredits: '1200', availableCredits: '1000', usedCredits: '200' }] };
 const account = (planSlug = 'free', period: PlanPeriod = NO_PERIOD): CreditAccount => ({
   user: { userId: USER, email: 'owner@example.test', name: 'Fixture Owner' },
@@ -29,6 +29,7 @@ const account = (planSlug = 'free', period: PlanPeriod = NO_PERIOD): CreditAccou
 
 function serve() {
   http.get.mockImplementation(async (path: string) => {
+    if (path === '/admin/ai/credit-accounts/renewal-settings') return ok({ graceDays: 7, reminderDays: [7, 3, 1], version: 1, updatedAt: null });
     if (path === '/admin/ai/credit-accounts') return ok(list);
     if (path === `/admin/ai/credit-accounts/${USER}`) return ok(account());
     if (path === '/admin/ai/credit-plans') return ok({ conversion: { ready: true, missing: [] }, items: [{ slug: 'growth', name: 'Growth', status: 'active', planVersion: 1, usdBudget: '5', markupPercent: '20', credits: '6000', missing: [], version: 1, updatedAt: null }] });
@@ -86,6 +87,7 @@ describe('AccountsTab', () => {
   it('shows a held account, says the AI is stopped, and lifts the hold after confirming', async () => {
     const held = { ...account(), hold: { active: true, reason: 'Review', since: '2026-11-21T10:30:00.000Z' } };
     http.get.mockImplementation(async (path: string) => {
+      if (path === '/admin/ai/credit-accounts/renewal-settings') return ok({ graceDays: 7, reminderDays: [7, 3, 1], version: 1, updatedAt: null });
       if (path === '/admin/ai/credit-accounts') return ok({ ...list, items: [{ ...list.items[0]!, onHold: true }] });
       if (path === `/admin/ai/credit-accounts/${USER}`) return ok(held);
       return ok({ conversion: { ready: true, missing: [] }, items: [] });
@@ -119,5 +121,32 @@ describe('AccountsTab', () => {
     await userEvent.type(screen.getByLabelText(/Why/), 'paid by bank transfer');
     await userEvent.click(screen.getByRole('button', { name: 'Save' }));
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/period`, expect.objectContaining({ interval: 'monthly', reason: 'paid by bank transfer', periodEnd: expect.stringMatching(/^2027-02-01T/) })));
+  });
+
+  it('saves the grace days and reminder thresholds, then extends a plan and downgrades with a reason', async () => {
+    http.get.mockImplementation(async (path: string) => {
+      if (path === '/admin/ai/credit-accounts/renewal-settings') return ok({ graceDays: 7, reminderDays: [7, 3, 1], version: 4, updatedAt: null });
+      if (path === '/admin/ai/credit-accounts') return ok({ ...list, items: [{ ...list.items[0]!, planSlug: 'growth', period: GRACE }] });
+      if (path === `/admin/ai/credit-accounts/${USER}`) return ok(account('growth', GRACE));
+      throw new Error(`unexpected GET ${path}`);
+    });
+    http.put.mockResolvedValue(ok({ graceDays: 14, reminderDays: [10, 2], version: 5, updatedAt: null }));
+    http.post.mockResolvedValue(ok(account('growth', GRACE)));
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
+    const grace = await screen.findByLabelText(/Grace days/);
+    await userEvent.clear(grace);
+    await userEvent.type(grace, '14');
+    const reminders = screen.getByLabelText(/Reminder days/);
+    await userEvent.clear(reminders);
+    await userEvent.type(reminders, '10, 2');
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/ai/credit-accounts/renewal-settings', { graceDays: 14, reminderDays: [10, 2], version: 4 }));
+
+    await userEvent.click(await screen.findByRole('button', { name: /Fixture Owner/ }));
+    const region = within(await screen.findByRole('region', { name: 'Plan period' }));
+    await userEvent.click(region.getByRole('button', { name: 'Extend' }));
+    await userEvent.type(screen.getByLabelText(/Why/), 'paid by bank transfer');
+    await userEvent.click(screen.getByRole('button', { name: 'Extend' }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/extend`, { days: 30, reason: 'paid by bank transfer' }));
   });
 });
