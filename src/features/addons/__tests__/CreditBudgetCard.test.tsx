@@ -83,3 +83,76 @@ describe('CreditBudgetCard extra budget', () => {
     expect(screen.queryByLabelText('Extra budget (USD)')).toBeNull();
   });
 });
+
+describe('CreditBudgetCard exact credit adjustment', () => {
+  const funded = { ...account, wallet: { ...account.wallet, availableCredits: '300', usedCredits: '700' } };
+  beforeEach(() => {
+    vi.clearAllMocks();
+    permissions.canWrite = true;
+    http.get.mockResolvedValue(ok(funded));
+  });
+  async function adjust(direction: 'add' | 'remove', credits: string, reason = 'Granted by mistake') {
+    await userEvent.selectOptions(await screen.findByLabelText('Change'), direction);
+    await userEvent.type(screen.getByLabelText('Exact credits'), credits);
+    if (reason) await userEvent.type(screen.getByLabelText(/Reason/), reason);
+    await userEvent.click(screen.getByRole('button', { name: 'Adjust credits' }));
+  }
+
+  it('removes an exact number of credits only after confirming, sending the direction, the number as typed, the reason and one key', async () => {
+    http.post.mockResolvedValue(ok({ ...funded, changed: '108.00000000', direction: 'remove', replay: false }));
+    renderWithClient(<CreditBudgetCard userId={USER} />);
+    await adjust('remove', '108');
+    expect(http.post).not.toHaveBeenCalled();
+    const dialog = await screen.findByRole('alertdialog');
+    expect(within(dialog).getByText('Remove 108 credits?')).toBeTruthy();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Remove credits' }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    const [path, body] = http.post.mock.calls[0]!;
+    expect(path).toBe(`/admin/ai/credit-accounts/${USER}/adjust-credits`);
+    expect(body).toMatchObject({ direction: 'remove', credits: '108', reason: 'Granted by mistake' });
+    expect(String(body.idempotencyKey).length).toBeGreaterThanOrEqual(8);
+    expect(await screen.findByText(/Removed 108 credits/)).toBeTruthy();
+  });
+
+  it('adds an exact number of credits', async () => {
+    http.post.mockResolvedValue(ok({ ...funded, changed: '2500.50000000', direction: 'add', replay: false }));
+    renderWithClient(<CreditBudgetCard userId={USER} />);
+    await adjust('add', '2500.5', 'Goodwill');
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Add credits' }));
+    await waitFor(() => expect(http.post).toHaveBeenCalledTimes(1));
+    expect(http.post.mock.calls[0]![1]).toMatchObject({ direction: 'add', credits: '2500.5' });
+  });
+
+  it('refuses, before asking the API, a missing reason, a bad number, and removing more than is available', async () => {
+    renderWithClient(<CreditBudgetCard userId={USER} />);
+    await adjust('remove', '10', '');
+    expect(await screen.findByText('Say why, in a few words.')).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText('Exact credits'));
+    await userEvent.type(screen.getByLabelText('Exact credits'), '-5');
+    await userEvent.type(screen.getByLabelText(/Reason/), 'Mistake');
+    await userEvent.click(screen.getByRole('button', { name: 'Adjust credits' }));
+    expect(await screen.findByText(/exact number of credits/)).toBeTruthy();
+    await userEvent.clear(screen.getByLabelText('Exact credits'));
+    await userEvent.type(screen.getByLabelText('Exact credits'), '301');
+    await userEvent.click(screen.getByRole('button', { name: 'Adjust credits' }));
+    expect(await screen.findByText(/Only 300 credits are available to remove/)).toBeTruthy();
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(http.post).not.toHaveBeenCalled();
+  });
+
+  it('shows the API refusal in the dialog, and has no form without permission', async () => {
+    http.post.mockRejectedValue(apiFailure(409, 'Cannot remove 100 credits: only 40 are available'));
+    renderWithClient(<CreditBudgetCard userId={USER} />);
+    await adjust('remove', '100');
+    await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Remove credits' }));
+    expect(await screen.findByText('Cannot remove 100 credits: only 40 are available')).toBeTruthy();
+  });
+
+  it('is hidden without permission to write credit', async () => {
+    permissions.canWrite = false;
+    renderWithClient(<CreditBudgetCard userId={USER} />);
+    await screen.findByText(/Budget given/);
+    expect(screen.queryByLabelText('Exact credits')).toBeNull();
+  });
+});
+
