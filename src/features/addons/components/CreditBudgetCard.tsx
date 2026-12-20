@@ -8,7 +8,7 @@ import { apiErrorMessage } from '@/lib/apiError';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
 import { formatCredits, formatUsd } from '@/features/credit-system/format';
-import { useCreditAccount, useTopUpAccount } from '@/features/credit-system/hooks';
+import { useAdjustAccountCredits, useCreditAccount, useTopUpAccount } from '@/features/credit-system/hooks';
 
 /**
  * How much of this user's AI credit budget is used, live: what the plan gave (allocated), what the workspaces spent, and what is left. The
@@ -17,6 +17,8 @@ import { useCreditAccount, useTopUpAccount } from '@/features/credit-system/hook
  */
 /** The most the API adds in one top-up. It checks this too; the form says so before asking. */
 export const MAX_TOP_UP_USD = 50;
+/** The API takes a positive number with at most 8 decimals, up to 8 digits before the point. */
+const CREDITS_PATTERN = /^[0-9]{1,8}([.][0-9]{1,8})?$/;
 const USD_PATTERN = /^[0-9]+([.][0-9]{1,2})?$/;
 
 export function CreditBudgetCard({ userId }: { userId: string }) {
@@ -30,6 +32,13 @@ export function CreditBudgetCard({ userId }: { userId: string }) {
   // One key per attempt: a retry of the same top-up adds once, a new top-up gets a new key.
   const [key, setKey] = useState(() => crypto.randomUUID());
   const [done, setDone] = useState<string | null>(null);
+  const adjust = useAdjustAccountCredits();
+  const [direction, setDirection] = useState<'add' | 'remove'>('remove');
+  const [credits, setCredits] = useState('');
+  const [adjustReason, setAdjustReason] = useState('');
+  const [adjustProblem, setAdjustProblem] = useState<string | undefined>();
+  const [adjusting, setAdjusting] = useState(false);
+  const [adjustKey, setAdjustKey] = useState(() => crypto.randomUUID());
   const wallet = query.data?.wallet;
   const allocated = wallet ? Number(wallet.allocatedCredits) : 0;
   const used = wallet ? Number(wallet.usedCredits) : 0;
@@ -115,6 +124,66 @@ export function CreditBudgetCard({ userId }: { userId: string }) {
                 )}
               </form>
             )}
+            {can('ai_credits.write') && (
+              <form
+                className="grid items-end gap-3 border-t border-border pt-4 md:grid-cols-[9rem_10rem_minmax(0,1fr)_auto]"
+                noValidate
+                aria-label="Adjust credits"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const amount = credits.trim();
+                  if (!CREDITS_PATTERN.test(amount) || Number(amount) <= 0) return setAdjustProblem('Type an exact number of credits, like 108 or 2500.5.');
+                  if (adjustReason.trim().length < 3) return setAdjustProblem('Say why, in a few words.');
+                  if (direction === 'remove' && Number(amount) > Number(wallet.availableCredits)) return setAdjustProblem(`Only ${formatCredits(wallet.availableCredits)} credits are available to remove.`);
+                  setAdjustProblem(undefined);
+                  adjust.reset();
+                  setAdjusting(true);
+                }}
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor="adjust-direction">Change</Label>
+                  <select
+                    id="adjust-direction"
+                    className="h-9 w-full rounded-md border border-input bg-background px-2 text-sm"
+                    value={direction}
+                    onChange={(event) => {
+                      setDirection(event.target.value as 'add' | 'remove');
+                      setAdjustKey(crypto.randomUUID());
+                    }}
+                  >
+                    <option value="remove">Remove (−)</option>
+                    <option value="add">Add (+)</option>
+                  </select>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adjust-credits">Exact credits</Label>
+                  <Input
+                    id="adjust-credits"
+                    inputMode="decimal"
+                    value={credits}
+                    onChange={(event) => {
+                      setCredits(event.target.value);
+                      setAdjustKey(crypto.randomUUID());
+                    }}
+                  />
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="adjust-reason">Reason (required, kept in the audit log)</Label>
+                  <Input id="adjust-reason" autoComplete="off" maxLength={300} value={adjustReason} onChange={(event) => setAdjustReason(event.target.value)} />
+                </div>
+                <Button type="submit" variant="outline">
+                  Adjust credits
+                </Button>
+                <p className="text-xs text-muted-foreground md:col-span-4">
+                  Adds or removes this number of credits exactly, with no USD conversion. Removing takes admin credit first, then plan credit, then purchased credit, and never credit held for a request in progress. The balance cannot go below zero. Every change is a ledger entry.
+                </p>
+                {adjustProblem && (
+                  <p role="alert" className="text-xs text-destructive md:col-span-4">
+                    {adjustProblem}
+                  </p>
+                )}
+              </form>
+            )}
             {done && (
               <p role="status" className="text-sm">
                 {done}
@@ -123,6 +192,36 @@ export function CreditBudgetCard({ userId }: { userId: string }) {
           </>
         )}
       </CardContent>
+      {adjusting && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || adjust.isPending ? undefined : setAdjusting(false))}
+          title={direction === 'add' ? `Add ${credits.trim()} credits?` : `Remove ${credits.trim()} credits?`}
+          description={direction === 'add' ? `This adds exactly ${credits.trim()} credits to this user's wallet, for all of their workspaces. Reason: ${adjustReason.trim()}` : `This takes exactly ${credits.trim()} credits out of this user's wallet. It is recorded in the ledger and the audit log. Reason: ${adjustReason.trim()}`}
+          confirmLabel={direction === 'add' ? 'Add credits' : 'Remove credits'}
+          isPending={adjust.isPending}
+          onConfirm={() =>
+            adjust.mutate(
+              { userId, direction, credits: credits.trim(), reason: adjustReason.trim(), idempotencyKey: adjustKey },
+              {
+                onSuccess: (result) => {
+                  setAdjusting(false);
+                  setDone(`${result.direction === 'add' ? 'Added' : 'Removed'} ${formatCredits(result.changed)} credits.`);
+                  setCredits('');
+                  setAdjustReason('');
+                  setAdjustKey(crypto.randomUUID());
+                },
+              },
+            )
+          }
+        >
+          {adjust.error ? (
+            <p role="alert" className="text-xs text-destructive">
+              {apiErrorMessage(adjust.error, 'The credits could not be changed.')}
+            </p>
+          ) : null}
+        </ConfirmDialog>
+      )}
       {confirming && (
         <ConfirmDialog
           open

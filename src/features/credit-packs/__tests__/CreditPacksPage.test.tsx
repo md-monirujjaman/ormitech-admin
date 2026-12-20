@@ -15,7 +15,7 @@ const gateways = [
   { key: 'manual', label: 'Manual payment', enabled: true, mode: 'live', position: 90, customerPaysFee: false, configured: true, requiresCustomerPhone: false, wholeAmountsOnly: false },
 ];
 const pack = { id: 'p1', name: 'Popular', credits: '5000.00000000', price: '2199.00', currency: 'BDT', badge: 'Best value', position: 1, active: true };
-const order = { id: 'o1', organizationId: 'g1', workspace: 'Acme', packName: 'Popular', credits: '5000.00000000', amount: '2199.00', currency: 'BDT', status: 'pending', provider: 'manual', customerReference: 'BKX1', settlementNote: null, providerPaymentId: null, termsVersion: null, refundNote: null, refundedAt: null, paidAt: null, createdAt: '2026-12-15T00:00:00Z' };
+const order = { failureCode: null, failureMessage: null, failureDetail: null, failedAt: null, id: 'o1', organizationId: 'g1', workspace: 'Acme', packName: 'Popular', credits: '5000.00000000', amount: '2199.00', currency: 'BDT', status: 'pending', provider: 'manual', customerReference: 'BKX1', settlementNote: null, providerPaymentId: null, termsVersion: null, refundNote: null, refundedAt: null, paidAt: null, createdAt: '2026-12-15T00:00:00Z' };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -50,5 +50,18 @@ describe('CreditPacksPage', () => {
     expect(http.post).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation/test');
     await userEvent.click(screen.getAllByRole('button', { name: 'Switch on' })[0]!);
     await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation', { enabled: true, mode: 'sandbox', customerPaysFee: false, position: 10 }));
+  });
+
+  it('shows why a failed payment failed: the category, the gateway\'s words and the filtered detail', async () => {
+    const failed = { ...order, status: 'failed', provider: 'paystation', failureCode: 'online_transactions_off', failureMessage: 'E-commerce transaction not permitted', failureDetail: { trx_status: 'failed', payment_method: 'visa' }, failedAt: '2026-12-20T10:00:00Z' };
+    http.get.mockImplementation((url: string) => Promise.resolve(ok(url.includes('payment-gateways') ? gateways : url.includes('credit-orders') ? [failed, { ...order, id: 'o2', status: 'failed' }] : [pack])));
+    renderWithClient(<MemoryRouter><CreditPacksPage /></MemoryRouter>);
+    await screen.findAllByTestId('order-failure');
+    const [reason, none] = screen.getAllByTestId('order-failure');
+    expect(reason!.textContent).toContain('Online transactions off on the card');
+    expect(reason!.textContent).toContain('E-commerce transaction not permitted');
+    expect(reason!.textContent).toContain('payment_method: visa');
+    expect(none!.textContent).toContain('Reason not given by the gateway');
+    expect(none!.textContent).toContain('No reason was kept');
   });
 });

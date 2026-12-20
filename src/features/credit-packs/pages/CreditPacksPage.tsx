@@ -20,6 +20,18 @@ const EMPTY = { name: '', credits: '', price: '', currency: 'BDT', badge: '', po
  * The credit packs clients can buy, and the orders for them. Confirming an order adds its credit to the workspace, once; every confirmation needs a note
  * (what was checked) and is audited. Packs and orders are read and changed through the API, which accepts super administrators only.
  */
+const FAILURE_LABEL: Record<string, string> = {
+  card_declined: 'Bank / card declined',
+  online_transactions_off: 'Online transactions off on the card',
+  insufficient_funds: 'Not enough balance',
+  authentication_failed: 'OTP / PIN failed',
+  expired: 'Timed out',
+  cancelled_by_customer: 'Cancelled by the customer',
+  limit_exceeded: 'Over the card / account limit',
+  gateway_unavailable: 'Payment service problem',
+  unknown: 'Reason not given by the gateway',
+};
+
 export default function CreditPacksPage() {
   const { can } = usePermissions();
   const canWrite = can('settings.write');
@@ -209,6 +221,15 @@ export default function CreditPacksPage() {
                     {order.customerReference ?? <span className="text-muted-foreground">not added</span>}{order.settlementNote && <span className="block text-muted-foreground">{order.settlementNote}</span>}</TableCell>
                   <TableCell>
                     <Badge variant={TONE[order.status]}>{order.status}</Badge>
+                    {(order.status === 'failed' || order.failureCode) && (
+                      <span className="mt-1 block max-w-[16rem] text-xs text-muted-foreground" data-testid="order-failure">
+                        <span className="font-medium text-foreground">{FAILURE_LABEL[order.failureCode ?? 'unknown'] ?? order.failureCode}</span>
+                        {order.failureMessage && <span className="block">“{order.failureMessage}”</span>}
+                        {order.failureDetail && <span className="block break-words">{Object.entries(order.failureDetail).map(([key, value]) => `${key}: ${String(value)}`).join(' · ')}</span>}
+                        {order.failedAt && <span className="block">{new Date(order.failedAt).toLocaleString()}</span>}
+                        {!order.failureCode && <span className="block">No reason was kept for this payment.</span>}
+                      </span>
+                    )}
                   </TableCell>
                   <TableCell className="space-x-2 text-right">
                     {canWrite && order.status === 'paid' && (

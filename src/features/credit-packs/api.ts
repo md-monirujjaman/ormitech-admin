@@ -27,6 +27,11 @@ export interface CreditOrder {
   provider: string;
   customerReference: string | null;
   settlementNote: string | null;
+  /** Why a payment failed (the gateway's own words, our category, a filtered part of its answer). Null for an order that did not fail, or failed before this was kept. */
+  failureCode: string | null;
+  failureMessage: string | null;
+  failureDetail: Record<string, string | number | boolean> | null;
+  failedAt: string | null;
   providerPaymentId: string | null;
   termsVersion: string | null;
   refundNote: string | null;
