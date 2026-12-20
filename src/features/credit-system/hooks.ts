@@ -49,6 +49,7 @@ function useSettingsMutation<TInput, TResult>(run: (input: TInput) => Promise<TR
 export const useSaveFinancial = () => useSettingsMutation((input: FinancialInput) => creditSystemApi.saveFinancial(input));
 export const useSaveHold = () => useSettingsMutation((input: HoldInput) => creditSystemApi.saveHold(input));
 export const useSaveCostUnit = () => useSettingsMutation((input: CostUnitInput) => creditSystemApi.saveCostUnit(input));
+export const useSaveConversion = () => useSettingsMutation((input: { creditsPerCostUnit: string; costCurrency: string; markupPercent: string }) => creditSystemApi.saveConversion(input));
 export const useSetMode = () => useSettingsMutation((mode: CreditMode) => creditSystemApi.setMode(mode));
 export const useSetPilotRestriction = () => useSettingsMutation((input: { expectedVersion: number; enabled: boolean }) => creditSystemApi.setPilotRestriction(input.expectedVersion, input.enabled));
 export const useAddPilotWorkspace = () => useSettingsMutation((input: { organizationId: string; note: string }) => creditSystemApi.addPilotWorkspace(input.organizationId, input.note));
