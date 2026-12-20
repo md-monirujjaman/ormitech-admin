@@ -298,11 +298,27 @@ export interface VerifyModelInput {
 }
 
 /** A user who owns workspaces, with the figures of the user's main wallet (shared by every workspace the user owns). */
+/** A paid plan's period, as the API works it out: the end, the 7-day grace after it, and what state that puts the plan in. */
+export interface PlanPeriod {
+  /** The grace the owner set, in days. */
+  graceDays: number;
+  planSlug: string;
+  renewPlanSlug: string | null;
+  interval: 'monthly' | 'yearly' | null;
+  periodStart: string | null;
+  periodEnd: string | null;
+  graceEndsAt: string | null;
+  /** none: no end date; active; expiring: under 7 days left; grace: ended, still working; lapsed: back on Free. */
+  state: 'none' | 'active' | 'expiring' | 'grace' | 'lapsed';
+  daysLeft: number | null;
+}
+
 export interface CreditAccountRow {
   userId: string;
   email: string;
   name: string;
   planSlug: string;
+  period: PlanPeriod;
   onHold: boolean;
   workspaces: number;
   allocatedUsd: string;
@@ -318,10 +334,18 @@ export interface CreditAccountList {
 
 export interface CreditAccount {
   user: { userId: string; email: string; name: string };
-  plan: { slug: string; updatedAt: string | null };
+  plan: { slug: string; period: PlanPeriod; updatedAt: string | null };
   hold: { active: boolean; reason: string | null; since: string | null };
   wallet: { organizationId: string; allocatedUsd: string; allocatedCredits: string; availableCredits: string; heldCredits: string; usedCredits: string };
   workspaces: { organizationId: string; name: string; slug: string; usedCredits: string; uses: number }[];
   allocations: { id: string; source: string; planSlug: string; usdGranted: string; usdTotalAfter: string; markupPercent: string; credits: string; createdAt: string }[];
   recentUse: { id: string; workspaceId: string; workspaceName: string | null; credits: string; reason: string | null; createdAt: string }[];
+}
+
+/** The renewal timing the owner controls: grace after a period ends, and the days before the end on which a reminder is sent. */
+export interface RenewalSettings {
+  graceDays: number;
+  reminderDays: number[];
+  version: number;
+  updatedAt: string | null;
 }

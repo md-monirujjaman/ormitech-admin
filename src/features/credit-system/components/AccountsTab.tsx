@@ -13,7 +13,8 @@ import { LoadFailed } from '@/features/ai-catalog/components/LoadFailed';
 import { apiErrorMessage } from '@/lib/apiError';
 import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
-import { useCreditAccount, useCreditAccounts, useSetAccountHold } from '../hooks';
+import { useCreditAccount, useCreditAccounts, useDowngradeAccount, useExtendAccount, useRenewalSettings, useSaveRenewalSettings, useSetAccountHold, useSetAccountPeriod } from '../hooks';
+import type { PlanPeriod } from '../types';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
@@ -46,9 +47,37 @@ function Guide() {
   );
 }
 
+const STATE_LABEL: Record<PlanPeriod['state'], string> = { none: 'No end date', active: 'Active', expiring: 'Ending soon', grace: 'In grace', lapsed: 'Lapsed to Free' };
+
+/** The plan, its interval, when the paid period ends and what state that is in. */
+function PeriodBadge({ period }: { period: PlanPeriod }) {
+  if (period.state === 'none') return null;
+  const tone = period.state === 'active' ? 'outline' : 'warning';
+  return (
+    <Badge variant={tone} className="ml-1">
+      {STATE_LABEL[period.state]}
+      {period.periodEnd ? ` · ${formatWhen(period.periodEnd)}` : ''}
+    </Badge>
+  );
+}
+
+/** A `datetime-local` value (the admin's own clock) to an ISO date, or the other way round. */
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
 function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   const query = useCreditAccount(userId);
   const setHold = useSetAccountHold();
+  const setPeriod = useSetAccountPeriod();
+  const extend = useExtendAccount();
+  const downgrade = useDowngradeAccount();
+  const [extending, setExtending] = useState<{ days: string; reason: string } | null>(null);
+  const [downgrading, setDowngrading] = useState<{ reason: string } | null>(null);
+  const [editing, setEditing] = useState<{ end: string; interval: 'monthly' | 'yearly'; reason: string } | null>(null);
   const [holding, setHolding] = useState<{ held: boolean; reason: string } | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
@@ -69,6 +98,34 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         <Stat label="Used" value={`${formatCredits(data.wallet.usedCredits)} credits`} />
         <Stat label="Plan" value={data.plan.slug} hint={data.plan.updatedAt ? `changed ${formatWhen(data.plan.updatedAt)}` : 'default for new users'} />
       </div>
+
+      <section aria-label="Plan period" className="space-y-2 rounded-md border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">Plan period</h3>
+          {canWrite && data.plan.slug !== 'free' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => { setPeriod.reset(); setEditing({ end: toLocalInput(data.plan.period.periodEnd), interval: data.plan.period.interval ?? 'monthly', reason: '' }); }}>
+              Set end date
+            </Button>
+          )}
+          {canWrite && (data.plan.slug !== 'free' || data.plan.period.state === 'lapsed') && (
+            <Button type="button" variant="outline" size="sm" onClick={() => { extend.reset(); setExtending({ days: '30', reason: '' }); }}>
+              Extend
+            </Button>
+          )}
+          {canWrite && data.plan.slug !== 'free' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => { downgrade.reset(); setDowngrading({ reason: '' }); }}>
+              Downgrade to Free now
+            </Button>
+          )}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
+          <div><dt className="text-xs text-muted-foreground">Interval</dt><dd>{data.plan.period.interval ?? '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Period ends</dt><dd>{data.plan.period.periodEnd ? formatWhen(data.plan.period.periodEnd) : 'No end date'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Grace ends ({data.plan.period.graceDays} days later)</dt><dd>{data.plan.period.graceEndsAt ? formatWhen(data.plan.period.graceEndsAt) : '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">State</dt><dd>{STATE_LABEL[data.plan.period.state]}{data.plan.period.state === 'lapsed' && data.plan.period.renewPlanSlug ? ` (was ${data.plan.period.renewPlanSlug})` : ''}</dd></div>
+        </dl>
+        <p className="text-xs text-muted-foreground">After the end date the plan keeps working for {data.plan.period.graceDays} days (the AI answers while credit lasts), then the user goes back to Free. Conversations and bought credit are kept. A paid plan with no end date never expires. Setting a plan on the user&apos;s page clears the end date.</p>
+      </section>
 
       {data.hold.active && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
@@ -174,6 +231,100 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         )}
       </section>
 
+      {extending && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || extend.isPending ? undefined : setExtending(null))}
+          title={`Extend the plan of ${data.user.name}`}
+          description="Adds days from the current end (or from today once it has passed). A plan that already lapsed to Free is restored. Recorded in the audit log."
+          confirmLabel="Extend"
+          isPending={extend.isPending}
+          onConfirm={() =>
+            extend.mutate(
+              { userId, days: Number(extending.days), reason: extending.reason.trim() },
+              { onSuccess: () => { setNotice({ message: `The plan was extended by ${extending.days} days.`, tone: 'success' }); setExtending(null); } },
+            )
+          }
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="extend-days">Days to add</Label>
+              <Input id="extend-days" type="number" min={1} max={366} value={extending.days} onChange={(event) => setExtending({ ...extending, days: event.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="extend-reason">Why (kept in the audit log)</Label>
+              <Input id="extend-reason" value={extending.reason} autoComplete="off" maxLength={300} onChange={(event) => setExtending({ ...extending, reason: event.target.value })} />
+            </div>
+          </div>
+          {extend.error ? <Problem>{apiErrorMessage(extend.error, 'The plan could not be extended.')}</Problem> : null}
+        </ConfirmDialog>
+      )}
+
+      {downgrading && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || downgrade.isPending ? undefined : setDowngrading(null))}
+          title={`Put ${data.user.name} back on Free now?`}
+          description="The same as the automatic downgrade, without waiting for the grace. Conversations, customers and bought credit are kept; they can renew any time."
+          confirmLabel="Downgrade"
+          destructive
+          isPending={downgrade.isPending}
+          onConfirm={() =>
+            downgrade.mutate(
+              { userId, reason: downgrading.reason.trim() },
+              { onSuccess: () => { setNotice({ message: 'The user is back on Free.', tone: 'success' }); setDowngrading(null); } },
+            )
+          }
+        >
+          <div className="space-y-1.5">
+            <Label htmlFor="downgrade-reason">Why (kept in the audit log)</Label>
+            <Input id="downgrade-reason" value={downgrading.reason} autoComplete="off" maxLength={300} onChange={(event) => setDowngrading({ reason: event.target.value })} />
+          </div>
+          {downgrade.error ? <Problem>{apiErrorMessage(downgrade.error, 'The plan could not be changed.')}</Problem> : null}
+        </ConfirmDialog>
+      )}
+
+      {editing && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || setPeriod.isPending ? undefined : setEditing(null))}
+          title={`Plan end date for ${data.user.name}`}
+          description="Moves when the paid period ends. Leave the date empty to remove it (the plan then never expires). Recorded in the audit log."
+          confirmLabel="Save"
+          isPending={setPeriod.isPending}
+          onConfirm={() =>
+            setPeriod.mutate(
+              { userId, periodEnd: editing.end ? new Date(editing.end).toISOString() : null, interval: editing.interval, reason: editing.reason.trim() },
+              {
+                onSuccess: () => {
+                  setNotice({ message: 'The plan end date was saved.', tone: 'success' });
+                  setEditing(null);
+                },
+              },
+            )
+          }
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="period-end">Ends at</Label>
+              <Input id="period-end" type="datetime-local" value={editing.end} onChange={(event) => setEditing({ ...editing, end: event.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="period-interval">Interval</Label>
+              <select id="period-interval" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={editing.interval} onChange={(event) => setEditing({ ...editing, interval: event.target.value as 'monthly' | 'yearly' })}>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="period-reason">Why (kept in the audit log)</Label>
+              <Input id="period-reason" value={editing.reason} autoComplete="off" maxLength={300} onChange={(event) => setEditing({ ...editing, reason: event.target.value })} />
+            </div>
+          </div>
+          {setPeriod.error ? <Problem>{apiErrorMessage(setPeriod.error, 'The end date could not be saved.')}</Problem> : null}
+        </ConfirmDialog>
+      )}
+
       {holding && (
         <ConfirmDialog
           open
@@ -209,6 +360,59 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   );
 }
 
+/** The renewal timing: how long a plan keeps working after its period ends, and when reminders go out. Saved to the database; applies from the next hourly check. */
+function RenewalSettingsCard({ canWrite }: { canWrite: boolean }) {
+  const query = useRenewalSettings();
+  const save = useSaveRenewalSettings();
+  const [draft, setDraft] = useState<{ grace: string; reminders: string } | null>(null);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
+  if (query.isLoading) return <Skeleton className="h-32 w-full" />;
+  if (query.isError || !query.data) return <LoadFailed error={query.error} what="the renewal settings" onRetry={() => void query.refetch()} />;
+  const current = query.data;
+  const value = draft ?? { grace: String(current.graceDays), reminders: current.reminderDays.join(', ') };
+  const reminders = value.reminders.split(/[ ,]+/).filter(Boolean).map(Number);
+  const valid = Number.isInteger(Number(value.grace)) && Number(value.grace) >= 0 && Number(value.grace) <= 60 && reminders.length <= 6 && reminders.every((day) => Number.isInteger(day) && day >= 1 && day <= 60);
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Renewal settings</CardTitle>
+        <CardDescription>
+          After a paid plan&apos;s period ends it keeps working for the grace days (the AI answers while credit lasts), then the user goes back to Free. Reminders go out by email and in the app on each reminder day before the end, on the day it ends, and when it downgrades.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Notice notice={notice} onDismiss={() => setNotice(null)} />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="grace-days">Grace days (0 to 60)</Label>
+            <Input id="grace-days" type="number" min={0} max={60} className="w-32" disabled={!canWrite} value={value.grace} onChange={(event) => setDraft({ ...value, grace: event.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="reminder-days">Reminder days before the end</Label>
+            <Input id="reminder-days" className="w-56" disabled={!canWrite} value={value.reminders} placeholder="7, 3, 1" onChange={(event) => setDraft({ ...value, reminders: event.target.value })} />
+          </div>
+          {canWrite && (
+            <Button
+              type="button"
+              disabled={!valid || save.isPending || draft === null}
+              onClick={() =>
+                save.mutate(
+                  { graceDays: Number(value.grace), reminderDays: reminders, version: current.version },
+                  { onSuccess: () => { setDraft(null); setNotice({ message: 'Saved. It applies from the next hourly check.', tone: 'success' }); } },
+                )
+              }
+            >
+              Save
+            </Button>
+          )}
+        </div>
+        {!valid && <p className="text-xs text-destructive">Grace is 0 to 60 days; reminders are up to 6 whole days, each 1 to 60.</p>}
+        {save.error ? <Problem>{apiErrorMessage(save.error, 'The renewal settings could not be saved.')}</Problem> : null}
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Every user's main wallet: plan, what was allocated, what is left, what each workspace used and when. The plan is set on the user’s Plan & features page. */
 export function AccountsTab({ canWrite }: { canWrite: boolean }) {
   const [term, setTerm] = useState('');
@@ -219,6 +423,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
   return (
     <div className="space-y-6">
       <Guide />
+      <RenewalSettingsCard canWrite={canWrite} />
       <Card>
         <CardHeader>
           <CardTitle>Accounts</CardTitle>
@@ -263,6 +468,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{row.planSlug}</Badge>
+                      <PeriodBadge period={row.period} />
                       {row.onHold && (
                         <Badge variant="warning" className="ml-1">
                           On hold

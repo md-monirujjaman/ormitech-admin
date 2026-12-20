@@ -118,7 +118,7 @@ Organization → Subscription → Plan → Entitlements → Usage / Quotas
 - **Unlimited stays explicit** everywhere in billing too: quotas reuse `LimitValue`, so nothing infers
   "unlimited" from a large number, and `999999999` means exactly that.
 
-No payment gateway is integrated and none will be here — charging, refunds and dunning belong to ormitech-api.
+The admin panel does not talk to any payment gateway itself; it only switches gateways on or off (PayStation sandbox/live, fee payer), and records refunds. Charging, checkout and webhooks belong to ormitech-api.
 Payment records carry a public `transactionReference` only; gateway keys and secrets never reach this bundle.
 Invoice PDFs are the same story: `invoiceApi.downloadUrl` is the seam for a server-rendered, server-signed file,
 and the Admin's Download action says plainly that it doesn't exist yet rather than faking one.
