@@ -64,3 +64,5 @@ export const useCreditAccounts = (q: string) => useQuery({ queryKey: systemKeys.
 export const useCreditAccount = (userId: string | null) => useQuery({ queryKey: systemKeys.account(userId ?? ''), queryFn: () => creditSystemApi.account(userId!), enabled: Boolean(userId), retry: false });
 export const useTopUpAccount = () => useSettingsMutation((input: { userId: string; usd: string; reason: string; idempotencyKey: string }) => creditSystemApi.topUpAccount(input.userId, { usd: input.usd, reason: input.reason, idempotencyKey: input.idempotencyKey }));
 export const useSetAccountHold = () => useSettingsMutation((input: { userId: string; held: boolean; reason: string }) => creditSystemApi.setAccountHold(input.userId, input.held, input.reason));
+
+export const useSetAccountPeriod = () => useSettingsMutation((input: { userId: string; periodEnd?: string | null; interval?: 'monthly' | 'yearly' | null; reason: string }) => creditSystemApi.setAccountPeriod(input.userId, { periodEnd: input.periodEnd, interval: input.interval, reason: input.reason }));

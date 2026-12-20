@@ -13,7 +13,8 @@ import { LoadFailed } from '@/features/ai-catalog/components/LoadFailed';
 import { apiErrorMessage } from '@/lib/apiError';
 import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
-import { useCreditAccount, useCreditAccounts, useSetAccountHold } from '../hooks';
+import { useCreditAccount, useCreditAccounts, useSetAccountHold, useSetAccountPeriod } from '../hooks';
+import type { PlanPeriod } from '../types';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
@@ -46,9 +47,33 @@ function Guide() {
   );
 }
 
+const STATE_LABEL: Record<PlanPeriod['state'], string> = { none: 'No end date', active: 'Active', expiring: 'Ends within 7 days', grace: 'In grace', lapsed: 'Lapsed to Free' };
+
+/** The plan, its interval, when the paid period ends and what state that is in. */
+function PeriodBadge({ period }: { period: PlanPeriod }) {
+  if (period.state === 'none') return null;
+  const tone = period.state === 'active' ? 'outline' : 'warning';
+  return (
+    <Badge variant={tone} className="ml-1">
+      {STATE_LABEL[period.state]}
+      {period.periodEnd ? ` · ${formatWhen(period.periodEnd)}` : ''}
+    </Badge>
+  );
+}
+
+/** A `datetime-local` value (the admin's own clock) to an ISO date, or the other way round. */
+const toLocalInput = (iso: string | null) => {
+  if (!iso) return '';
+  const date = new Date(iso);
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
+
 function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   const query = useCreditAccount(userId);
   const setHold = useSetAccountHold();
+  const setPeriod = useSetAccountPeriod();
+  const [editing, setEditing] = useState<{ end: string; interval: 'monthly' | 'yearly'; reason: string } | null>(null);
   const [holding, setHolding] = useState<{ held: boolean; reason: string } | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
 
@@ -69,6 +94,24 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         <Stat label="Used" value={`${formatCredits(data.wallet.usedCredits)} credits`} />
         <Stat label="Plan" value={data.plan.slug} hint={data.plan.updatedAt ? `changed ${formatWhen(data.plan.updatedAt)}` : 'default for new users'} />
       </div>
+
+      <section aria-label="Plan period" className="space-y-2 rounded-md border p-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold">Plan period</h3>
+          {canWrite && data.plan.slug !== 'free' && (
+            <Button type="button" variant="outline" size="sm" onClick={() => { setPeriod.reset(); setEditing({ end: toLocalInput(data.plan.period.periodEnd), interval: data.plan.period.interval ?? 'monthly', reason: '' }); }}>
+              Set end date
+            </Button>
+          )}
+        </div>
+        <dl className="grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
+          <div><dt className="text-xs text-muted-foreground">Interval</dt><dd>{data.plan.period.interval ?? '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Period ends</dt><dd>{data.plan.period.periodEnd ? formatWhen(data.plan.period.periodEnd) : 'No end date'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">Grace ends (7 days later)</dt><dd>{data.plan.period.graceEndsAt ? formatWhen(data.plan.period.graceEndsAt) : '—'}</dd></div>
+          <div><dt className="text-xs text-muted-foreground">State</dt><dd>{STATE_LABEL[data.plan.period.state]}{data.plan.period.state === 'lapsed' && data.plan.period.renewPlanSlug ? ` (was ${data.plan.period.renewPlanSlug})` : ''}</dd></div>
+        </dl>
+        <p className="text-xs text-muted-foreground">After the end date the plan keeps working for 7 days (the AI answers while credit lasts), then the user goes back to Free. Conversations and bought credit are kept. A paid plan with no end date never expires. Setting a plan on the user&apos;s page clears the end date.</p>
+      </section>
 
       {data.hold.active && (
         <div role="status" className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-warning/40 bg-warning/10 p-3 text-sm">
@@ -174,6 +217,47 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         )}
       </section>
 
+      {editing && (
+        <ConfirmDialog
+          open
+          onOpenChange={(open) => (open || setPeriod.isPending ? undefined : setEditing(null))}
+          title={`Plan end date for ${data.user.name}`}
+          description="Moves when the paid period ends. Leave the date empty to remove it (the plan then never expires). Recorded in the audit log."
+          confirmLabel="Save"
+          isPending={setPeriod.isPending}
+          onConfirm={() =>
+            setPeriod.mutate(
+              { userId, periodEnd: editing.end ? new Date(editing.end).toISOString() : null, interval: editing.interval, reason: editing.reason.trim() },
+              {
+                onSuccess: () => {
+                  setNotice({ message: 'The plan end date was saved.', tone: 'success' });
+                  setEditing(null);
+                },
+              },
+            )
+          }
+        >
+          <div className="space-y-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="period-end">Ends at</Label>
+              <Input id="period-end" type="datetime-local" value={editing.end} onChange={(event) => setEditing({ ...editing, end: event.target.value })} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="period-interval">Interval</Label>
+              <select id="period-interval" className="h-9 w-full rounded-md border bg-background px-3 text-sm" value={editing.interval} onChange={(event) => setEditing({ ...editing, interval: event.target.value as 'monthly' | 'yearly' })}>
+                <option value="monthly">Monthly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="period-reason">Why (kept in the audit log)</Label>
+              <Input id="period-reason" value={editing.reason} autoComplete="off" maxLength={300} onChange={(event) => setEditing({ ...editing, reason: event.target.value })} />
+            </div>
+          </div>
+          {setPeriod.error ? <Problem>{apiErrorMessage(setPeriod.error, 'The end date could not be saved.')}</Problem> : null}
+        </ConfirmDialog>
+      )}
+
       {holding && (
         <ConfirmDialog
           open
@@ -263,6 +347,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
                     </TableCell>
                     <TableCell>
                       <Badge variant="outline">{row.planSlug}</Badge>
+                      <PeriodBadge period={row.period} />
                       {row.onHold && (
                         <Badge variant="warning" className="ml-1">
                           On hold

@@ -44,6 +44,7 @@ export const creditSystemApi = {
   /** Adds extra credit worth `usd` (the API refuses more than 50 USD at once). The same key twice adds once. */
   topUpAccount: (userId: string, input: { usd: string; reason: string; idempotencyKey: string }) => unwrap<CreditAccount & { credits: string; replay: boolean }>(axiosClient.post(`/admin/ai/credit-accounts/${userId}/top-up`, input)),
 
+  setAccountPeriod: (userId: string, input: { periodEnd?: string | null; interval?: 'monthly' | 'yearly' | null; reason: string }) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/period`, input)),
   setAccountHold: (userId: string, held: boolean, reason: string) => unwrap<CreditAccount>(axiosClient.put(`/admin/ai/credit-accounts/${userId}/hold`, reason ? { held, reason } : { held })),
 
   modelVerifications: () => unwrap<ModelVerificationList>(axiosClient.get(`${BASE}/model-verifications`)),
