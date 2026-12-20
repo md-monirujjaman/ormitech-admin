@@ -102,7 +102,7 @@ export function ModeCard({ canWrite, onDirtyChange }: { canWrite: boolean; onDir
               </Button>
               {dirty && <span className="text-xs text-warning">Unsaved changes</span>}
             </div>
-            <Problem>{mode !== 'off' && !settings.legacyConversion.decided ? 'A mode other than off also needs the credit policy’s conversion (Credit policy tab of the AI gateway page).' : undefined}</Problem>
+            <Problem>{mode !== 'off' && !settings.legacyConversion.decided ? 'A mode other than off also needs the credit policy’s conversion (the Credit conversion card above).' : undefined}</Problem>
           </div>
         )}
       </CardContent>

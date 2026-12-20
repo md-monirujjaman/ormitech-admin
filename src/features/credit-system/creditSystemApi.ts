@@ -56,5 +56,7 @@ export const creditSystemApi = {
   revokeModelVerification: (id: string, reason: string) => unwrap<ModelVerificationList>(axiosClient.post(`${BASE}/model-verifications/${id}/revoke`, { reason })),
 
   /** The mode is the existing credit policy's: the same endpoint, the same audit, the same recovery rule. */
+  /** The conversion lives on the same policy row: rate, currency and markup are saved together (the API refuses a part). */
+  saveConversion: (input: { creditsPerCostUnit: string; costCurrency: string; markupPercent: string }) => unwrap<unknown>(axiosClient.patch('/admin/ai/credit-policy', input)),
   setMode: (mode: CreditMode) => unwrap<unknown>(axiosClient.patch('/admin/ai/credit-policy', { mode })),
 };

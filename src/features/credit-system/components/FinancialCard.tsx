@@ -168,7 +168,7 @@ export function FinancialCard({ canWrite, onDirtyChange }: { canWrite: boolean; 
             {settings.legacyConversion.consistency.status === 'different' && (
               <div role="status" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 p-3 text-xs">
                 <TriangleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
-                <span>{settings.legacyConversion.consistency.detail} The older conversion is {formatCredits(settings.legacyConversion.creditsPerCostUnit)} credits per {settings.legacyConversion.costCurrency} (see the Credit policy tab of the AI gateway page).</span>
+                <span>{settings.legacyConversion.consistency.detail} The older conversion is {formatCredits(settings.legacyConversion.creditsPerCostUnit)} credits per {settings.legacyConversion.costCurrency} (set in the Credit conversion card below).</span>
               </div>
             )}
 
