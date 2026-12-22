@@ -94,6 +94,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
       </div>
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Total allocated" value={`${formatCredits(data.wallet.allocatedCredits)} credits`} hint={`${formatUsd(data.wallet.allocatedUsd)} of plan budget`} />
+        <Stat label="Total balance" value={`${formatCredits(String(Number(data.wallet.availableCredits) + Number(data.wallet.heldCredits)))} credits`} hint="Available plus held. A held amount is not spent yet." />
         <Stat label="Available" value={`${formatCredits(data.wallet.availableCredits)} credits`} hint={`${formatCredits(data.wallet.heldCredits)} held for requests in progress`} />
         <Stat label="Used" value={`${formatCredits(data.wallet.usedCredits)} credits`} />
         <Stat label="Plan" value={data.plan.slug} hint={data.plan.updatedAt ? `changed ${formatWhen(data.plan.updatedAt)}` : 'default for new users'} />
