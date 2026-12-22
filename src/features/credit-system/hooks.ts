@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { creditSystemApi } from './creditSystemApi';
-import type { HoldInput, VerifyModelInput, CostUnitInput, CreditMode, Filters, FinancialInput, GrantBudgetInput, LimitsInput, PlanBudgetInput } from './types';
+import type { HistoryFilters, HoldInput, VerifyModelInput, CostUnitInput, CreditMode, Filters, FinancialInput, GrantBudgetInput, LimitsInput, PlanBudgetInput } from './types';
 
 export const systemKeys = {
   all: ['credit-system'] as const,
@@ -63,6 +63,14 @@ export const useGrantBudget = () => useSettingsMutation((input: { organizationId
 
 export const useCreditAccounts = (q: string) => useQuery({ queryKey: systemKeys.accounts(q), queryFn: () => creditSystemApi.accounts(q), retry: false });
 export const useCreditLiability = () => useQuery({ queryKey: [...systemKeys.all, 'liability'], queryFn: creditSystemApi.liability, retry: false });
+export const useCreditHistory = (userId: string, filters: HistoryFilters) =>
+  useInfiniteQuery({
+    queryKey: [...systemKeys.all, 'history', userId, filters],
+    queryFn: ({ pageParam }) => creditSystemApi.accountHistory(userId, { ...filters, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (last) => last.nextCursor ?? undefined,
+    retry: false,
+  });
 export const useCreditAccount = (userId: string | null) => useQuery({ queryKey: systemKeys.account(userId ?? ''), queryFn: () => creditSystemApi.account(userId!), enabled: Boolean(userId), retry: false });
 export const useAdjustAccountCredits = () => useSettingsMutation((input: { userId: string; direction: 'add' | 'remove'; credits: string; reason: string; idempotencyKey: string }) => creditSystemApi.adjustAccountCredits(input.userId, { direction: input.direction, credits: input.credits, reason: input.reason, idempotencyKey: input.idempotencyKey }));
 export const useTopUpAccount = () => useSettingsMutation((input: { userId: string; usd: string; reason: string; idempotencyKey: string }) => creditSystemApi.topUpAccount(input.userId, { usd: input.usd, reason: input.reason, idempotencyKey: input.idempotencyKey }));

@@ -330,6 +330,34 @@ export interface CreditLiability {
   creditsWithoutRate: string;
 }
 
+export type HistoryType = 'hold' | 'release' | 'charge';
+
+export interface HistoryRow {
+  id: string;
+  type: HistoryType;
+  createdAt: string;
+  credits: string;
+  workspaceId: string;
+  workspaceName: string | null;
+  kind: string | null;
+  channel: string | null;
+  model: string | null;
+  providerCostUsd: string | null;
+}
+
+export interface HistoryPage {
+  items: HistoryRow[];
+  chargedCredits: string;
+  nextCursor: string | null;
+}
+
+export interface HistoryFilters {
+  workspaceId?: string;
+  from?: string;
+  to?: string;
+  type?: HistoryType;
+}
+
 export interface CreditAccountRow {
   figures?: WalletFigures;
   userId: string;
