@@ -15,6 +15,7 @@ import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
 import { useCreditAccount, useCreditAccounts, useDowngradeAccount, useExtendAccount, useRenewalSettings, useSaveRenewalSettings, useSetAccountHold, useSetAccountPeriod } from '../hooks';
 import type { PlanPeriod } from '../types';
+import { BudgetCell, BudgetSummary, LiabilityTile } from './CreditUsage';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
@@ -92,6 +93,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
         <p className="text-base font-semibold">{data.user.name}</p>
         <p className="text-sm text-muted-foreground">{data.user.email}</p>
       </div>
+      {data.wallet.figures && <BudgetSummary figures={data.wallet.figures} />}
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <Stat label="Total allocated" value={`${formatCredits(data.wallet.allocatedCredits)} credits`} hint={`${formatUsd(data.wallet.allocatedUsd)} of plan budget`} />
         <Stat label="Available" value={`${formatCredits(data.wallet.availableCredits)} credits`} hint={`${formatCredits(data.wallet.heldCredits)} held for requests in progress`} />
@@ -424,6 +426,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
     <div className="space-y-6">
       <Guide />
       <RenewalSettingsCard canWrite={canWrite} />
+      <LiabilityTile />
       <Card>
         <CardHeader>
           <CardTitle>Accounts</CardTitle>
@@ -455,6 +458,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
                   <TableHead className="text-right">Allocated</TableHead>
                   <TableHead className="text-right">Available</TableHead>
                   <TableHead className="text-right">Used</TableHead>
+                  <TableHead>Budget used</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -479,6 +483,9 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
                     <TableCell className="text-right tabular-nums">{formatCredits(row.allocatedCredits)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCredits(row.availableCredits)}</TableCell>
                     <TableCell className="text-right tabular-nums">{formatCredits(row.usedCredits)}</TableCell>
+                    <TableCell>
+                      <BudgetCell figures={row.figures} />
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

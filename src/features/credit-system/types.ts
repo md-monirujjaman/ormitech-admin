@@ -313,7 +313,25 @@ export interface PlanPeriod {
   daysLeft: number | null;
 }
 
+/** Budget, used and left for one user's wallet. The USD figures are null while the rate is not decided. */
+export interface WalletFigures {
+  budgetCredits: string;
+  usedCredits: string;
+  remainingCredits: string;
+  budgetUsd: string | null;
+  usedUsd: string | null;
+  remainingUsd: string | null;
+  creditsPerUsd: string | null;
+}
+
+export interface CreditLiability {
+  outstandingCredits: string;
+  outstandingUsd: string;
+  creditsWithoutRate: string;
+}
+
 export interface CreditAccountRow {
+  figures?: WalletFigures;
   userId: string;
   email: string;
   name: string;
@@ -336,7 +354,7 @@ export interface CreditAccount {
   user: { userId: string; email: string; name: string };
   plan: { slug: string; period: PlanPeriod; updatedAt: string | null };
   hold: { active: boolean; reason: string | null; since: string | null };
-  wallet: { organizationId: string; allocatedUsd: string; allocatedCredits: string; availableCredits: string; heldCredits: string; usedCredits: string };
+  wallet: { figures?: WalletFigures; organizationId: string; allocatedUsd: string; allocatedCredits: string; availableCredits: string; heldCredits: string; usedCredits: string };
   workspaces: { organizationId: string; name: string; slug: string; usedCredits: string; uses: number }[];
   allocations: { id: string; source: string; planSlug: string; usdGranted: string; usdTotalAfter: string; markupPercent: string; credits: string; createdAt: string }[];
   recentUse: { id: string; workspaceId: string; workspaceName: string | null; credits: string; reason: string | null; createdAt: string }[];

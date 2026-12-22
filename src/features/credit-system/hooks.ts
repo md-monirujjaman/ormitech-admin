@@ -62,6 +62,7 @@ export const useRemovePlanBudget = () => useSettingsMutation((slug: string) => c
 export const useGrantBudget = () => useSettingsMutation((input: { organizationId: string; grant: GrantBudgetInput }) => creditSystemApi.grantBudget(input.organizationId, input.grant));
 
 export const useCreditAccounts = (q: string) => useQuery({ queryKey: systemKeys.accounts(q), queryFn: () => creditSystemApi.accounts(q), retry: false });
+export const useCreditLiability = () => useQuery({ queryKey: [...systemKeys.all, 'liability'], queryFn: creditSystemApi.liability, retry: false });
 export const useCreditAccount = (userId: string | null) => useQuery({ queryKey: systemKeys.account(userId ?? ''), queryFn: () => creditSystemApi.account(userId!), enabled: Boolean(userId), retry: false });
 export const useAdjustAccountCredits = () => useSettingsMutation((input: { userId: string; direction: 'add' | 'remove'; credits: string; reason: string; idempotencyKey: string }) => creditSystemApi.adjustAccountCredits(input.userId, { direction: input.direction, credits: input.credits, reason: input.reason, idempotencyKey: input.idempotencyKey }));
 export const useTopUpAccount = () => useSettingsMutation((input: { userId: string; usd: string; reason: string; idempotencyKey: string }) => creditSystemApi.topUpAccount(input.userId, { usd: input.usd, reason: input.reason, idempotencyKey: input.idempotencyKey }));

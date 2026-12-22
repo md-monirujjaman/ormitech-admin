@@ -1,5 +1,5 @@
 import { axiosClient } from '@/api/axiosClient';
-import type { RenewalSettings, CreditAccount, CreditAccountList, CostUnitInput, HoldInput, CreditMode, CreditSettings, Dashboard, FinancialInput, Filters, GrantBudgetInput, LimitsInput, LimitsList, OperationsPage, PilotWorkspace, PlanBudgetInput, PlanBudgetList, ModelVerificationList, Preview, TurnDetail, VerifyModelInput, WorkspaceBudget, WorkspaceHit } from './types';
+import type { CreditLiability, RenewalSettings, CreditAccount, CreditAccountList, CostUnitInput, HoldInput, CreditMode, CreditSettings, Dashboard, FinancialInput, Filters, GrantBudgetInput, LimitsInput, LimitsList, OperationsPage, PilotWorkspace, PlanBudgetInput, PlanBudgetList, ModelVerificationList, Preview, TurnDetail, VerifyModelInput, WorkspaceBudget, WorkspaceHit } from './types';
 
 const unwrap = <T>(promise: Promise<{ data: { data: T } }>) => promise.then((response) => response.data.data);
 const BASE = '/admin/ai/credit-settings';
@@ -39,6 +39,7 @@ export const creditSystemApi = {
   grantBudget: (organizationId: string, input: GrantBudgetInput) => unwrap<{ replay: boolean; credits: string }>(axiosClient.post(`/admin/organizations/${organizationId}/ai-credits/budget-grants`, input)),
 
   accounts: (q: string) => unwrap<CreditAccountList>(axiosClient.get('/admin/ai/credit-accounts', q ? { params: { q } } : undefined)),
+  liability: () => unwrap<CreditLiability>(axiosClient.get('/admin/ai/credit-accounts/liability')),
   account: (userId: string) => unwrap<CreditAccount>(axiosClient.get(`/admin/ai/credit-accounts/${userId}`)),
 
   /** Adds extra credit worth `usd` (the API refuses more than 50 USD at once). The same key twice adds once. */
