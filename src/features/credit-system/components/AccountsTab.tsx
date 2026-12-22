@@ -15,7 +15,7 @@ import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
 import { useCreditAccount, useCreditAccounts, useDowngradeAccount, useExtendAccount, useRenewalSettings, useSaveRenewalSettings, useSetAccountHold, useSetAccountPeriod } from '../hooks';
 import type { PlanPeriod } from '../types';
-import { BudgetCell, BudgetSummary, LiabilityTile } from './CreditUsage';
+import { BudgetCell, BudgetSummary, CreditHistory, LiabilityTile } from './CreditUsage';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
 
 const SOURCE_LABEL: Record<string, string> = { plan: 'Plan credit', legacy: 'Earlier grant (converted)', legacy_grant: 'Earlier grant (converted)' };
@@ -81,6 +81,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
   const [editing, setEditing] = useState<{ end: string; interval: 'monthly' | 'yearly'; reason: string } | null>(null);
   const [holding, setHolding] = useState<{ held: boolean; reason: string } | null>(null);
   const [notice, setNotice] = useState<NoticeState | null>(null);
+  const [historyWorkspace, setHistoryWorkspace] = useState('');
 
   if (query.isLoading) return <Skeleton className="h-64 w-full" />;
   if (query.isError || !query.data) return <LoadFailed error={query.error} what="this account" onRetry={() => void query.refetch()} />;
@@ -168,7 +169,11 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
           <TableBody>
             {data.workspaces.map((row) => (
               <TableRow key={row.organizationId}>
-                <TableCell>{row.name}</TableCell>
+                <TableCell>
+                  <button type="button" className="text-left hover:underline" aria-pressed={historyWorkspace === row.organizationId} onClick={() => setHistoryWorkspace(row.organizationId)}>
+                    {row.name}
+                  </button>
+                </TableCell>
                 <TableCell className="text-right tabular-nums">{row.uses}</TableCell>
                 <TableCell className="text-right tabular-nums">{formatCredits(row.usedCredits)}</TableCell>
               </TableRow>
@@ -176,6 +181,9 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
           </TableBody>
         </Table>
       </section>
+
+      <CreditHistory userId={userId} workspaces={data.workspaces} workspaceId={historyWorkspace} onWorkspace={setHistoryWorkspace} usedByWorkspace={new Map(data.workspaces.map((row) => [row.organizationId, row.usedCredits]))} totalUsed={data.wallet.usedCredits} />
+      <p className="text-xs text-muted-foreground">All workspaces of a user share one wallet, so the budget belongs to the user; a workspace shows what it used.</p>
 
       <section aria-label="Recent use" className="space-y-2">
         <h3 className="text-sm font-semibold">Recent use (date and time)</h3>
