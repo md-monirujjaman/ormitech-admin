@@ -58,6 +58,25 @@
 		}
 	}
 
+	# Dotfiles (/.env, /.git/config) and a file that is not there (/nope.js, /backup.zip) answer 404, never the SPA shell: a 200 page there hides
+	# the real 404 and Cloudflare keeps it. No app route has a dot in it, so client-side routes are not touched.
+	@dotfile {
+		path /.* */.*
+		not path /.well-known/*
+	}
+	handle @dotfile {
+		header Cache-Control "no-store, max-age=0"
+		respond "Not found" 404
+	}
+	@missingFile {
+		not file
+		path_regexp (?i)(^/\.well-known/|\.(js|mjs|cjs|ts|css|map|json|txt|xml|ya?ml|env|ini|conf|config|log|sql|sqlite|db|bak|old|zip|gz|tar|tgz|rar|7z|php|aspx?|jsp|cgi|sh|py|rb|pem|key|crt|png|jpe?g|gif|svg|webp|avif|ico|woff2?|ttf|eot|pdf|apk|webmanifest)$)
+	}
+	handle @missingFile {
+		header Cache-Control "no-store, max-age=0"
+		respond "Not found" 404
+	}
+
 	# Everything else: static file, or the SPA shell for client-side routes.
 	handle {
 		header Cache-Control "no-cache"
