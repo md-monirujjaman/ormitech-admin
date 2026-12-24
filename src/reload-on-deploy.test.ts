@@ -22,13 +22,11 @@ describe('a build file that is missing while a deploy switches over', () => {
     document.body.innerHTML = '';
   });
 
-  it('loads the page again five times with longer waits, once per page, then asks the person', () => {
+  it('loads the page again five times with longer waits then stops, and never shows anything', () => {
     const waits = [1, 2, 3, 4, 5].map(() => openPageWithMissingFile());
     expect(waits).toEqual([[0], [2000], [4000], [8000], [15000]]);
-    document.body.innerHTML = '';
     expect(openPageWithMissingFile()).toEqual([]);
-    expect(document.body.textContent).toContain('could not load');
-    expect(document.querySelector('button')?.textContent).toBe('Refresh');
+    expect(document.body.innerHTML).toBe('');
   });
 
   it('starts over for a later deploy', () => {
@@ -42,7 +40,6 @@ describe('a build file that is missing while a deploy switches over', () => {
     };
     vi.stubGlobal('sessionStorage', { getItem: blocked, setItem: blocked, clear: () => {} });
     expect(openPageWithMissingFile()).toEqual([]);
-    expect(document.body.textContent).toContain('could not load');
     vi.unstubAllGlobals();
   });
 });

@@ -26,32 +26,12 @@
     </script>
     <!-- While a deploy switches over, the old and the new build both answer for a little while: the page can come from one and its
          files be asked from the other, which does not have them, and the screen stays blank. If a build file fails to load,
-         load the page again: at once, then after longer and longer waits, and after five tries ask the person. -->
+         load the page again: at once, then after longer and longer waits, five tries in all. Nothing is shown to the person. -->
     <script>
       (function () {
         var KEY = "ormitech-asset-reload";
         var WAITS = [0, 2000, 4000, 8000, 15000];
         var pending = false;
-
-        function show(text, withButton) {
-          if (!document.body) return document.addEventListener("DOMContentLoaded", function () { show(text, withButton); });
-          var box = document.createElement("div");
-          box.setAttribute("role", "status");
-          box.style.cssText =
-            "position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;gap:16px;align-items:center;justify-content:center;background:#fff;color:#374151;font:16px/1.5 system-ui,sans-serif;text-align:center;padding:24px";
-          box.appendChild(document.createTextNode(text));
-          if (withButton) {
-            var button = document.createElement("button");
-            button.textContent = "Refresh";
-            button.style.cssText = "padding:8px 20px;border:0;border-radius:8px;background:#e10032;color:#fff;font:inherit;cursor:pointer";
-            button.onclick = function () {
-              try { sessionStorage.removeItem(KEY); } catch (e) {}
-              location.reload();
-            };
-            box.appendChild(button);
-          }
-          document.body.appendChild(box);
-        }
 
         window.__reloadForNewBuild = function () {
           if (pending) return;
@@ -66,8 +46,7 @@
           } catch (e) {
             tries = WAITS.length; // Nothing can be counted without storage, so never reload by itself.
           }
-          if (tries >= WAITS.length) return show("This page could not load. Please refresh it.", true);
-          if (WAITS[tries] > 0) show("Updating to the latest version…", false);
+          if (tries >= WAITS.length) return;
           setTimeout(function () { location.reload(); }, WAITS[tries]);
         };
 
