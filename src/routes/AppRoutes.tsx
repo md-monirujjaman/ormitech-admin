@@ -6,10 +6,11 @@ import { ComingSoon } from '@/components/ui/ComingSoon';
 import { LoadingState } from '@/components/ui/LoadingState';
 import AdminForgotPassword from '@/features/auth/pages/AdminForgotPassword';
 import AdminLogin from '@/features/auth/pages/AdminLogin';
-import { ROUTES } from '@/lib/constants';
-import { NAV_SECTIONS } from '@/lib/navigation';
+import { LEGACY_PATHS, ROUTES } from '@/lib/constants';
+import { NAV_SECTIONS, navDestinations } from '@/lib/navigation';
 import NotFound from '@/pages/NotFound';
 import { AdminRoute } from '@/routes/AdminRoute';
+import { LegacyEmailRedirect, LegacyRedirect } from '@/routes/LegacyRedirect';
 import { ProtectedRoute } from '@/routes/ProtectedRoute';
 
 // Route-level code splitting: the login screen shouldn't pay for Recharts, tables or the entitlement editors.
@@ -54,6 +55,7 @@ const BlogPage = lazy(() => import('@/features/blog/pages/BlogPage'));
 const SiteLogosPage = lazy(() => import('@/features/site-logos/SiteLogosPage'));
 const NewsletterPage = lazy(() => import('@/features/newsletter/NewsletterPage'));
 const AiProvidersPage = lazy(() => import('@/features/ai-catalog/pages/AiProvidersPage'));
+const CreditUsagePage = lazy(() => import('@/features/credit-system/pages/CreditUsagePage'));
 const CreditSystemPage = lazy(() => import('@/features/credit-system/pages/CreditSystemPage'));
 const BlogEditorPage = lazy(() => import('@/features/blog/pages/BlogEditorPage'));
 const RolesPage = lazy(() => import('@/features/roles/pages/RolesPage'));
@@ -150,9 +152,18 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.localization,
   ROUTES.providers,
   ROUTES.media,
+  ROUTES.aiRouting,
+  ROUTES.aiInstructions,
+  ROUTES.usageMessages,
+  ROUTES.usageCredits,
+  ROUTES.emailDelivery,
+  ROUTES.channelHealth,
+  ROUTES.adminSessions,
 ]);
 
-const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => !IMPLEMENTED_ROUTES.has(item.href));
+const comingSoonItems = NAV_SECTIONS.flatMap((section) => section.items)
+  .flatMap((item) => navDestinations(item).map((page) => ({ ...page, icon: item.icon })))
+  .filter((page) => !IMPLEMENTED_ROUTES.has(page.href));
 
 /** Where an administrator lands: a moderator goes straight to Fast Support, everyone else to the dashboard. */
 function HomeRedirect() {
@@ -207,7 +218,7 @@ export function AppRoutes() {
             element={
               <AdminRoute permission="admin_users.read">
                 <Lazy label="Loading administrators…">
-                  <AdminsPage />
+                  <AdminsPage view="administrators" />
                 </Lazy>
               </AdminRoute>
             }
@@ -401,7 +412,7 @@ export function AppRoutes() {
             element={
               <AdminRoute permission="ai_providers.read">
                 <Lazy label="Loading AI providers…">
-                  <AiProvidersPage />
+                  <AiProvidersPage view="gateway" />
                 </Lazy>
               </AdminRoute>
             }
@@ -519,7 +530,7 @@ export function AppRoutes() {
             element={
               <AdminRoute permission="email.read">
                 <Lazy label="Loading email…">
-                  <EmailPage />
+                  <EmailPage view="templates" />
                 </Lazy>
               </AdminRoute>
             }
@@ -758,7 +769,7 @@ export function AppRoutes() {
           <Route path="/soon/prompt-templates" element={<Navigate to={ROUTES.aiProviders} replace />} />
           <Route path="/soon/webhooks" element={<Navigate to={ROUTES.webhookMonitoring} replace />} />
           <Route path="/soon/tax-gateways" element={<Navigate to={ROUTES.taxCurrency} replace />} />
-          <Route path="/soon/delivery-logs" element={<Navigate to={`${ROUTES.email}?tab=delivery`} replace />} />
+          <Route path="/soon/delivery-logs" element={<Navigate to={ROUTES.emailDelivery} replace />} />
 
           <Route
             path={ROUTES.media}
@@ -946,6 +957,90 @@ export function AppRoutes() {
               </AdminRoute>
             }
           />
+
+          {/* The other tabs of pages above. */}
+          <Route
+            path={ROUTES.adminSessions}
+            element={
+              <AdminRoute permission="admin_users.read">
+                <Lazy label="Loading sessions…">
+                  <AdminsPage view="sessions" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.aiRouting}
+            element={
+              <AdminRoute permission="ai_providers.read">
+                <Lazy label="Loading AI routing…">
+                  <AiProvidersPage view="routing" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.aiInstructions}
+            element={
+              <AdminRoute permission="ai_providers.read">
+                <Lazy label="Loading AI instructions…">
+                  <AiProvidersPage view="instructions" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.emailDelivery}
+            element={
+              <AdminRoute permission="email.read">
+                <Lazy label="Loading email delivery…">
+                  <EmailPage view="delivery" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.usageMessages}
+            element={
+              <AdminRoute permission="usage.read">
+                <Lazy label="Loading message usage…">
+                  <UsagePage view="messages" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.usageCredits}
+            element={
+              <AdminRoute permission="ai_credits.read">
+                <Lazy label="Loading credit usage…">
+                  <CreditUsagePage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.channelHealth}
+            element={
+              <AdminRoute permission="api.read">
+                <Lazy label="Loading channel health…">
+                  <IntegrationsPage view="health" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          {/* Addresses from before the sidebar was consolidated. */}
+          {Object.entries(LEGACY_PATHS).map(([from, to]) => (
+            <Route key={from} path={`${from}/*`} element={<LegacyRedirect from={from} to={to} />} />
+          ))}
+          <Route path="/email" element={<LegacyEmailRedirect />} />
 
           {comingSoonItems.map((item) => (
             <Route

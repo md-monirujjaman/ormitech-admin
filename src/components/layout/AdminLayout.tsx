@@ -4,6 +4,7 @@ import { MobileSidebar } from '@/components/layout/MobileSidebar';
 import { Sidebar } from '@/components/layout/Sidebar';
 import { SupportRealtime } from '@/features/fast-support/SupportRealtime';
 import { Topbar } from '@/components/layout/Topbar';
+import { HubTabs } from '@/components/navigation/HubTabs';
 
 export function AdminLayout() {
   // The documentation and pricing editors use the full width: the form and its live preview sit side by side.
@@ -18,6 +19,7 @@ export function AdminLayout() {
         <Topbar />
         <main className="flex-1 px-4 py-6 lg:px-6 lg:py-8">
           <div className={`mx-auto w-full ${wide ? 'max-w-[120rem]' : 'max-w-7xl'}`}>
+            <HubTabs />
             <Outlet />
           </div>
         </main>

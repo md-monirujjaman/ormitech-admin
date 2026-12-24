@@ -9,7 +9,6 @@ import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorState } from '@/components/ui/ErrorState';
 import { Input } from '@/components/ui/input';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -41,7 +40,7 @@ type PendingChange =
  *
  * An administrator can be disabled (reversible) or deleted. The audit trail keeps what they did either way.
  */
-export default function AdminsPage() {
+export default function AdminsPage({ view }: { view: 'administrators' | 'sessions' }) {
   const { admin: currentAdmin } = useAuth();
   const { can } = usePermissions();
   const canWrite = can('admin_users.write');
@@ -49,7 +48,6 @@ export default function AdminsPage() {
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState<'all' | 'active' | 'disabled'>('all');
   const [page, setPage] = useState(1);
-  const [tab, setTab] = useState<'administrators' | 'sessions'>('administrators');
   const [createOpen, setCreateOpen] = useState(false);
   const [pending, setPending] = useState<PendingChange | null>(null);
   const [deleting, setDeleting] = useState<AdminAccount | null>(null);
@@ -114,7 +112,7 @@ export default function AdminsPage() {
         description="Platform administrators and the role that lets them manage each other."
         showMockNotice={false}
         actions={
-          canWrite && tab === 'administrators' && (
+          canWrite && view === 'administrators' && (
             <Button onClick={() => setCreateOpen(true)}>
               <Plus className="size-4" aria-hidden />
               New administrator
@@ -123,13 +121,10 @@ export default function AdminsPage() {
         }
       />
 
-      <Tabs value={tab} onValueChange={(value) => setTab(value as 'administrators' | 'sessions')} className="space-y-6">
-        <TabsList>
-          <TabsTrigger value="administrators">Administrators</TabsTrigger>
-          <TabsTrigger value="sessions">Active sessions</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="administrators" className="mt-0 space-y-6">
+      {view === 'sessions' ? (
+        <AdminSessionsPanel />
+      ) : (
+        <>
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-56 flex-1">
               <Search className="absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
@@ -287,12 +282,8 @@ export default function AdminsPage() {
               />
             </Card>
           )}
-        </TabsContent>
-
-        <TabsContent value="sessions" className="mt-0">
-          <AdminSessionsPanel />
-        </TabsContent>
-      </Tabs>
+        </>
+      )}
 
       <AdminFormDialog
         open={createOpen}

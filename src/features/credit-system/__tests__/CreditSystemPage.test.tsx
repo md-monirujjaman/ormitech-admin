@@ -3,10 +3,11 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
-import { NAV_SECTIONS, findNavMeta, hasNestedNavItem } from '@/lib/navigation';
+import { NAV_SECTIONS, findNavMeta } from '@/lib/navigation';
 import { ROUTES } from '@/lib/constants';
 import { ROLE_DEFINITIONS } from '@/lib/permissions';
 import CreditSystemPage from '../pages/CreditSystemPage';
+import CreditUsagePage from '../pages/CreditUsagePage';
 import { dashboard, limitsList, pilotRow, settings } from './fixtures';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
@@ -39,14 +40,19 @@ describe('the credit system page', () => {
     serve();
   });
 
-  it('opens on the accounts, with the six areas as tabs and the credit mode said to be off unless changed', async () => {
+  it('opens on the accounts, with the five areas as tabs and the credit mode said to be off unless changed', async () => {
     renderWithClient(<CreditSystemPage />);
     expect(screen.getByRole('tab', { name: 'Accounts' }).getAttribute('data-state')).toBe('active');
-    for (const name of ['Dashboard', 'Operations', 'Plans & budgets', 'Settings', 'Workspace limits']) expect(screen.getByRole('tab', { name: name })).toBeTruthy();
+    for (const name of ['Ledger', 'Budgets', 'Limits', 'Settings']) expect(screen.getByRole('tab', { name: name })).toBeTruthy();
     expect(screen.getByText(/Credit mode is off unless you change it/)).toBeTruthy();
     expect(await screen.findByText('No user matches.')).toBeTruthy();
-    await userEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
+    expect(screen.queryByRole('tab', { name: 'Dashboard' })).toBeNull();
+  });
+
+  it('keeps the platform-wide figures on the usage page, with the same date filter', async () => {
+    renderWithClient(<CreditUsagePage />);
     expect(await screen.findByText('Credits issued')).toBeTruthy();
+    expect(http.get).toHaveBeenCalledWith('/admin/ai/credit-dashboard', expect.anything());
   });
 
   it('shows nothing from mock data: it asks for the live API instead', () => {
@@ -62,22 +68,22 @@ describe('the credit system page', () => {
     expect(await screen.findByText('Financial settings')).toBeTruthy();
     await userEvent.type(await screen.findByLabelText('Decimal places of the debit'), '5');
     expect(await screen.findByText('Unsaved changes')).toBeTruthy();
-    await userEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Budgets' }));
     const dialog = await screen.findByRole('alertdialog');
     expect(within(dialog).getByText('Leave with unsaved changes?')).toBeTruthy();
     // Staying keeps what was typed.
     await userEvent.click(within(dialog).getByRole('button', { name: 'Stay' }));
     expect((screen.getByLabelText('Decimal places of the debit') as HTMLInputElement).value).toBe('5');
-    await userEvent.click(screen.getByRole('tab', { name: 'Dashboard' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Budgets' }));
     await userEvent.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Discard and leave' }));
-    expect(await screen.findByText('Credits issued')).toBeTruthy();
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Budgets' }).getAttribute('data-state')).toBe('active'));
   });
 
   it('leaves a tab freely when nothing is unsaved', async () => {
     renderWithClient(<CreditSystemPage />);
     await userEvent.click(screen.getByRole('tab', { name: 'Settings' }));
     await screen.findByText('Financial settings');
-    await userEvent.click(screen.getByRole('tab', { name: 'Workspace limits' }));
+    await userEvent.click(screen.getByRole('tab', { name: 'Limits' }));
     expect(await screen.findByText(/No workspace has limits/)).toBeTruthy();
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
@@ -112,16 +118,13 @@ describe('the credit system page', () => {
 describe('where the page is in the admin', () => {
   it('has its own sidebar entry for super admins only, matching the API', () => {
     const entry = NAV_SECTIONS.flatMap((section) => section.items).find((item) => item.href === ROUTES.aiCreditSystem);
-    expect(entry).toMatchObject({ label: 'Credit System', permission: 'ai_credits.read' });
+    expect(entry).toMatchObject({ label: 'Credits', permission: 'ai_credits.read' });
     const holders = ROLE_DEFINITIONS.filter((role) => role.permissions.includes('ai_credits.read')).map((role) => role.name);
     expect(holders).toEqual(['SUPER_ADMIN']);
     expect(ROLE_DEFINITIONS.filter((role) => role.permissions.includes('ai_credits.write')).map((role) => role.name)).toEqual(['SUPER_ADMIN']);
   });
 
-  it('is titled after itself, and lights only its own entry', () => {
-    expect(findNavMeta(ROUTES.aiCreditSystem)).toEqual({ title: 'Credit System', section: 'AI Management' });
-    expect(findNavMeta(ROUTES.aiProviders).title).toBe('AI Gateway & Models');
-    expect(hasNestedNavItem(ROUTES.ai)).toBe(true);
-    expect(hasNestedNavItem(ROUTES.aiCreditSystem)).toBe(false);
+  it('is titled after itself', () => {
+    expect(findNavMeta(ROUTES.aiCreditSystem)).toEqual({ title: 'Credits', section: 'Finance' });
   });
 });

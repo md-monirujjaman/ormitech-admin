@@ -27,93 +27,149 @@ export const ROUTES = {
 
   organizations: '/organizations',
   users: '/users',
-  conversations: '/conversations',
-  orders: '/orders',
-  leads: '/leads',
+  conversations: '/tenant-activity/conversations',
+  orders: '/tenant-activity/orders',
+  leads: '/tenant-activity/leads',
 
   plans: '/plans',
   /** What a user can have on top of their plan, and the requests customers send for it. */
-  addonCatalog: '/admin/addon-catalog',
-  addonRequests: '/admin/addon-requests',
-  features: '/features',
+  addonCatalog: '/plans/add-ons',
+  addonRequests: '/plans/requests',
+  features: '/plans/features',
   ai: '/ai',
   /** AI providers, their keys, the model catalogue, prices and which plans may use each model. */
   aiProviders: '/ai/providers',
+  aiRouting: '/ai/routing',
+  aiInstructions: '/ai/instructions',
   /** The credit system: financial settings, pilot allowlist, workspace limits, dashboard and operations. */
-  aiCreditSystem: '/ai/credit-system',
+  aiCreditSystem: '/credits',
   /** The client dashboard's AI Agent: its models and the answers that got a thumbs down. */
   dashboardAgent: '/ai/dashboard-agent',
   /** Platform-wide AI usage and the cost the provider reported, and every request and failed call. */
-  aiUsageCosts: '/ai/usage-costs',
-  aiLogs: '/ai/logs',
-  channels: '/channels',
+  aiUsageCosts: '/usage-costs/ai',
+  aiLogs: '/usage-costs/requests',
+  /** Message quotas per workspace, and what credits were charged platform-wide. */
+  usageMessages: '/usage-costs/messages',
+  usageCredits: '/usage-costs/credits',
+  channels: '/plans/channels',
 
   billing: '/billing',
-  subscriptions: '/subscriptions',
-  payments: '/payments',
+  subscriptions: '/billing/subscriptions',
+  payments: '/billing/payments',
   /** Money returned to customers outside OrmiTech, written down. */
-  refunds: '/refunds',
-  invoices: '/invoices',
-  usage: '/usage',
+  refunds: '/billing/refunds',
+  invoices: '/billing/invoices',
+  usage: '/usage-costs/organizations',
   /** What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. */
-  taxCurrency: '/tax-currency',
-  storage: '/storage',
+  taxCurrency: '/billing/settings',
+  storage: '/usage-costs/storage',
 
-  docs: '/docs',
-  blog: '/blog',
-  siteLogos: '/site-logos',
-  newsletter: '/newsletter',
-  pricing: '/pricing',
-  announcements: '/announcements',
-  productUpdates: '/product-updates',
-  tutorials: '/tutorials',
+  docs: '/content/docs',
+  blog: '/content/blog',
+  siteLogos: '/content/website',
+  newsletter: '/messaging/newsletter',
+  pricing: '/plans/pricing',
+  announcements: '/messaging/announcements',
+  productUpdates: '/content/product-updates',
+  tutorials: '/content/tutorials',
 
   /** Outside services status, and the platform-wide stored files. */
-  providers: '/smtp-providers',
+  providers: '/integrations-overview/providers',
   media: '/media-library',
   /** Platform look and the offered languages. */
-  branding: '/branding',
-  localization: '/localization',
+  branding: '/settings/branding',
+  localization: '/settings/regional',
   /** Platform coupons and the affiliate programme. */
-  coupons: '/coupons',
+  coupons: '/plans/coupons',
   /** The credit packs clients can buy, and their orders. */
-  creditPacks: '/credit-packs',
+  creditPacks: '/billing/credit-packs',
   affiliates: '/affiliates',
   /** Keys for outside systems, and the read-only integrations overview. */
   platformApiKeys: '/platform-api-keys',
   integrations: '/integrations-overview',
   /** Support SLA targets and the escalation rules (Fast Support). */
-  sla: '/sla-management',
-  escalations: '/escalations',
+  sla: '/fast-support/sla',
+  escalations: '/fast-support/escalations',
   analytics: '/analytics',
   /** The latest warnings and errors of the API, from memory. */
-  applicationLogs: '/application-logs',
+  applicationLogs: '/observability/app-logs',
   systemHealth: '/system-health',
   /** How the API itself behaves: request volume, status codes, errors and latency per route. */
-  apiMonitoring: '/api-monitoring',
+  apiMonitoring: '/observability/api',
   /** What Meta has delivered to the webhook, and what became of each event. */
-  webhookMonitoring: '/webhook-monitoring',
+  webhookMonitoring: '/observability/webhooks',
+  /** How many customer channels of each kind are connected, failing or waiting. */
+  channelHealth: '/observability/channel-health',
 
   adminUsers: '/admin-users',
-  roles: '/roles',
+  adminSessions: '/admin-users/sessions',
+  roles: '/admin-users/roles',
   auditLogs: '/audit-logs',
   /** Every attempt to sign in to the panel, and what came of it. */
-  loginHistory: '/login-history',
+  loginHistory: '/admin-users/history',
   /** Workspaces waiting out their 30-day deletion period, failed purges, and what has been erased. */
-  workspaceDeletions: '/workspace-deletions',
+  workspaceDeletions: '/organizations/deletions',
 
-  email: '/email',
-  /** One template's editor: `/email/templates/<key>`. */
-  emailTemplate: '/email/templates',
+  email: '/messaging/templates',
+  emailDelivery: '/messaging/delivery',
+  /** One template's editor: `/messaging/templates/<key>`. */
+  emailTemplate: '/messaging/templates',
 
   fastSupport: '/fast-support',
   fastSupportModerators: '/fast-support/moderators',
 
   /** Runtime platform settings, switched by an administrator without a deploy. */
   featureFlags: '/flags',
-  maintenanceMode: '/maintenance',
+  maintenanceMode: '/system-health/maintenance',
   generalSettings: '/settings/general',
   systemConfiguration: '/settings/system',
   /** The live database, the newest backups in the bucket, and the restore-test log. */
   databaseBackups: '/database-backups',
 } as const;
+
+/**
+ * Addresses pages had before the sidebar was consolidated, and where each page is now. `<LegacyRedirect>` keeps the rest of the path, the query
+ * and the hash, so old bookmarks and links to a detail page or a filtered list still open the same thing.
+ */
+export const LEGACY_PATHS: Record<string, string> = {
+  '/conversations': ROUTES.conversations,
+  '/orders': ROUTES.orders,
+  '/leads': ROUTES.leads,
+  '/admin/addon-catalog': ROUTES.addonCatalog,
+  '/admin/addon-requests': ROUTES.addonRequests,
+  '/features': ROUTES.features,
+  '/channels': ROUTES.channels,
+  '/coupons': ROUTES.coupons,
+  '/pricing': ROUTES.pricing,
+  '/ai/credit-system': ROUTES.aiCreditSystem,
+  '/ai/usage-costs': ROUTES.aiUsageCosts,
+  '/ai/logs': ROUTES.aiLogs,
+  '/storage': ROUTES.storage,
+  '/usage': ROUTES.usage,
+  '/subscriptions': ROUTES.subscriptions,
+  '/payments': ROUTES.payments,
+  '/refunds': ROUTES.refunds,
+  '/invoices': ROUTES.invoices,
+  '/credit-packs': ROUTES.creditPacks,
+  '/tax-currency': ROUTES.taxCurrency,
+  '/docs': ROUTES.docs,
+  '/blog': ROUTES.blog,
+  '/site-logos': ROUTES.siteLogos,
+  '/product-updates': ROUTES.productUpdates,
+  '/tutorials': ROUTES.tutorials,
+  '/newsletter': ROUTES.newsletter,
+  '/announcements': ROUTES.announcements,
+  '/email/templates': ROUTES.emailTemplate,
+  '/smtp-providers': ROUTES.providers,
+  '/branding': ROUTES.branding,
+  '/localization': ROUTES.localization,
+  '/sla-management': ROUTES.sla,
+  '/escalations': ROUTES.escalations,
+  '/application-logs': ROUTES.applicationLogs,
+  '/api-monitoring': ROUTES.apiMonitoring,
+  '/webhook-monitoring': ROUTES.webhookMonitoring,
+  '/roles': ROUTES.roles,
+  '/login-history': ROUTES.loginHistory,
+  '/workspace-deletions': ROUTES.workspaceDeletions,
+  '/maintenance': ROUTES.maintenanceMode,
+};
