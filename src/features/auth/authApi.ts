@@ -20,7 +20,9 @@ const unwrap = <T>(promise: Promise<{ data: { data: T } }>) => promise.then((res
 
 interface AdminLoginResponse {
   accessToken: string;
-  refreshToken: string;
+  /** Which cookie holds the refresh token. */
+  sessionId?: string;
+  refreshToken?: string;
   tokenType: 'Bearer';
   /** Access token lifetime in seconds. */
   expiresIn: number;
@@ -60,6 +62,7 @@ export function toAdminUser(profile: AdminApiProfile): AdminUser {
 const toSession = (response: AdminLoginResponse): AuthSession => ({
   admin: toAdminUser(response.admin),
   accessToken: response.accessToken,
+  sessionId: response.sessionId,
   refreshToken: response.refreshToken,
   expiresAt: new Date(Date.now() + response.expiresIn * 1_000).toISOString(),
 });
@@ -118,5 +121,5 @@ export const authApi = {
   forgotPassword: (payload: ForgotPasswordRequest) =>
     axiosClient.post<{ message: string }>('/admin/auth/forgot-password', payload).then((res) => res.data),
 
-  logout: (refreshToken: string) => axiosClient.post<void>('/admin/auth/logout', { refreshToken }).then((res) => res.data),
+  logout: (refreshToken: string | null) => axiosClient.post<void>('/admin/auth/logout', refreshToken ? { refreshToken } : {}).then((res) => res.data),
 };

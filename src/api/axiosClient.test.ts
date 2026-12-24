@@ -17,7 +17,7 @@ function serve(good: string[]) {
 }
 
 describe('admin session renewal', () => {
-  let tokens: { accessToken: string; refreshToken: string };
+  let tokens: { accessToken: string | null; refreshToken?: string; sessionId?: string };
   let unauthorized: ReturnType<typeof vi.fn>;
   let sync: ReturnType<typeof vi.fn>;
 
@@ -28,7 +28,9 @@ describe('admin session renewal', () => {
     setAccessToken('old');
     setUnauthorizedHandler(unauthorized);
     setRefreshHandlers({
-      getRefreshToken: () => tokens.refreshToken,
+      getSessionId: () => tokens.sessionId ?? null,
+      getRefreshToken: () => tokens.refreshToken ?? null,
+      isRemembered: () => true,
       getAccessToken: () => tokens.accessToken,
       syncSession: sync,
       onRefreshed: (next) => {
@@ -94,5 +96,43 @@ describe('admin session renewal', () => {
     serve([]);
     await expect(axiosClient.post('/admin/auth/login', {})).rejects.toBeTruthy();
     expect(post).not.toHaveBeenCalled();
+  });
+
+  describe('with the refresh token in the cookie', () => {
+    beforeEach(() => {
+      tokens = { accessToken: null, sessionId: 's1' };
+      setAccessToken(null);
+    });
+
+    it('gets an access token before the first calls of a freshly loaded page, once for all of them', async () => {
+      const post = vi.spyOn(axios, 'post').mockResolvedValue({ data: { data: { accessToken: 'new', sessionId: 's1' } } });
+      const seen = serve(['new']);
+      await Promise.all([axiosClient.get('/a'), axiosClient.get('/b')]);
+      expect(seen).toEqual(['Bearer new', 'Bearer new']);
+      expect(post).toHaveBeenCalledTimes(1);
+      expect(post.mock.calls[0]![1]).toEqual({});
+      expect(post.mock.calls[0]![2]).toMatchObject({ withCredentials: true, headers: { 'X-Session-Cookie': 'persist', 'X-Session-Id': 's1' } });
+    });
+
+    const failRenewal = (status?: number) => {
+      const config = { url: 'https://api/api/v1/admin/auth/refresh' } as InternalAxiosRequestConfig;
+      const response = status ? { status, data: {}, statusText: '', headers: {}, config } : undefined;
+      vi.spyOn(axios, 'post').mockRejectedValue(new AxiosError('no', 'ERR', config, {}, response));
+    };
+
+    it('signs out once when that first renewal is refused', async () => {
+      failRenewal(401);
+      const seen = serve([]);
+      await expect(axiosClient.get('/admin/organizations')).rejects.toBeTruthy();
+      expect(seen).toEqual([]);
+      expect(unauthorized).toHaveBeenCalledTimes(1);
+    });
+
+    it.each([undefined, 503])('stays signed in when that first renewal fails for another reason (%s)', async (status) => {
+      failRenewal(status);
+      serve([]);
+      await expect(axiosClient.get('/admin/organizations')).rejects.toBeTruthy();
+      expect(unauthorized).not.toHaveBeenCalled();
+    });
   });
 });

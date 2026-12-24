@@ -156,14 +156,16 @@ export interface ForgotPasswordRequest {
 /**
  * The session this app holds after signing in.
  *
- * `accessToken` is short-lived and `refreshToken` is single-use — the API rotates it on every refresh and
- * revokes the session if an already-used one comes back. Neither is ever inspected here: authorization is the
- * API's, and `admin.permissions` only decides what to render.
+ * `accessToken` is short-lived and held in memory. The refresh token is in an HttpOnly cookie named after `sessionId`; the API
+ * rotates it on every refresh and revokes the session if an already-used one comes back. Authorization is the API's:
+ * `admin.permissions` only decides what to render.
  */
 export interface AuthSession {
   admin: AdminUser;
   accessToken: string;
-  refreshToken: string;
+  sessionId?: string;
+  /** Only from an API that does not set the cookie yet. */
+  refreshToken?: string;
   /** When the access token expires, ISO 8601. */
   expiresAt: string;
 }

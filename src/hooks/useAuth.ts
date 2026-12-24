@@ -40,12 +40,12 @@ export function useAuth() {
   /**
    * Tells the API to revoke the session before clearing it here.
    *
-   * Local state alone would leave the refresh token usable until it expired, so the network call comes first
+   * Local state alone would leave the session usable until it expired, so the network call comes first
    * — and its failure is ignored, because an administrator who clicked sign out must end up signed out.
    */
   const logout = async () => {
-    const { refreshToken } = useAuthStore.getState();
-    if (refreshToken) await authApi.logout(refreshToken).catch(() => undefined);
+    const { refreshToken, sessionId } = useAuthStore.getState();
+    if (refreshToken || sessionId) await authApi.logout(refreshToken).catch(() => undefined);
     clearSession();
   };
 

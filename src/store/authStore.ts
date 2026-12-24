@@ -2,11 +2,15 @@ import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { setAccessToken, setRefreshHandlers, setUnauthorizedHandler } from '@/api/axiosClient';
 import type { AdminUser, AuthSession } from '@/types/auth';
-import { sessionStateStorage } from './sessionStorage';
+import { getRememberPreference, sessionStateStorage } from './sessionStorage';
 
 interface AuthState {
   admin: AdminUser | null;
+  /** In memory only: any script on the page could read it from browser storage. */
   accessToken: string | null;
+  /** Not a secret: says which HttpOnly cookie holds this session's refresh token. */
+  sessionId: string | null;
+  /** Only for a session from before the cookie, until its first renewal moves it. */
   refreshToken: string | null;
   isAuthenticated: boolean;
   hasHydrated: boolean;
@@ -26,6 +30,7 @@ export const useAuthStore = create<AuthState>()(
     (set) => ({
       admin: null,
       accessToken: null,
+      sessionId: null,
       refreshToken: null,
       isAuthenticated: false,
       hasHydrated: false,
@@ -34,14 +39,15 @@ export const useAuthStore = create<AuthState>()(
         set({
           admin: session.admin,
           accessToken: session.accessToken,
-          refreshToken: session.refreshToken,
+          sessionId: session.sessionId ?? null,
+          refreshToken: session.refreshToken ?? null,
           isAuthenticated: true,
         });
       },
       setAdmin: (admin) => set({ admin }),
       logout: () => {
         setAccessToken(null);
-        set({ admin: null, accessToken: null, refreshToken: null, isAuthenticated: false });
+        set({ admin: null, accessToken: null, sessionId: null, refreshToken: null, isAuthenticated: false });
       },
     }),
     {
@@ -49,12 +55,22 @@ export const useAuthStore = create<AuthState>()(
       storage: createJSONStorage(() => sessionStateStorage),
       partialize: (state) => ({
         admin: state.admin,
-        accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
+        sessionId: state.sessionId,
+        ...(state.refreshToken ? { refreshToken: state.refreshToken } : {}),
         isAuthenticated: state.isAuthenticated,
       }),
+      merge: (persisted, current) => {
+        if (!persisted) return current;
+        const stored = persisted as Partial<AuthState>;
+        const sessionId = stored.sessionId ?? null;
+        const refreshToken = stored.refreshToken ?? null;
+        const isAuthenticated = Boolean(stored.isAuthenticated && (sessionId || refreshToken));
+        // Another tab may have signed in as someone else: this tab's access token belongs to the session it was issued for.
+        const accessToken = isAuthenticated && sessionId === current.sessionId ? current.accessToken : null;
+        return { ...current, admin: isAuthenticated ? (stored.admin ?? null) : null, sessionId, refreshToken, isAuthenticated, accessToken };
+      },
       onRehydrateStorage: () => (state) => {
-        if (state?.accessToken) setAccessToken(state.accessToken);
+        setAccessToken(state?.accessToken ?? null);
       },
     },
   ),
@@ -71,14 +87,16 @@ if (useAuthStore.persist.hasHydrated()) {
 setUnauthorizedHandler(() => useAuthStore.getState().logout());
 
 setRefreshHandlers({
+  getSessionId: () => useAuthStore.getState().sessionId,
   getRefreshToken: () => useAuthStore.getState().refreshToken,
+  isRemembered: getRememberPreference,
   getAccessToken: () => useAuthStore.getState().accessToken,
-  // The stored session is the truth shared by every tab; read it before spending a refresh token. (Storage reads are synchronous.)
+  // Which session is signed in is shared by every tab; read it before renewing. (Storage reads are synchronous.)
   syncSession: () => {
     void useAuthStore.persist.rehydrate();
   },
-  onRefreshed: ({ accessToken, refreshToken }) => {
+  onRefreshed: ({ accessToken, sessionId, refreshToken }) => {
     setAccessToken(accessToken);
-    useAuthStore.setState({ accessToken, refreshToken });
+    useAuthStore.setState((state) => ({ accessToken, sessionId: sessionId ?? state.sessionId, refreshToken: sessionId ? null : (refreshToken ?? state.refreshToken) }));
   },
 });

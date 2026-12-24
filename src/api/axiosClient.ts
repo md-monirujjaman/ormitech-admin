@@ -20,22 +20,46 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
   onUnauthorized = handler;
 }
 
-axiosClient.interceptors.request.use((config) => {
+axiosClient.interceptors.request.use(async (config) => {
+  // The access token is held in memory only, so a freshly loaded page has none: renew first rather than send a call that must fail.
+  if (!accessToken && canRenew() && !isAuthCall(config.url)) {
+    try {
+      await refreshSession('');
+    } catch (refreshError) {
+      endSessionIfRefused(refreshError);
+      throw refreshError;
+    }
+  }
   if (accessToken) {
     config.headers.set('Authorization', `Bearer ${accessToken}`);
+  }
+  if (config.url?.startsWith('/admin/auth/')) {
+    config.withCredentials = true;
+    for (const [name, value] of Object.entries(cookieHeaders())) config.headers.set(name, value);
   }
   return config;
 });
 
+/** `sessionId` when the new refresh token went into the cookie, `refreshToken` when the API still answers with the token itself. */
+export interface RenewedSession {
+  accessToken: string;
+  sessionId?: string;
+  refreshToken?: string;
+}
+
 interface RefreshHandlers {
-  /** The refresh token held for this session, or null when signed out. */
+  /** Which cookie holds this session's refresh token, or null when signed out. The token itself is out of reach of scripts. */
+  getSessionId: () => string | null;
+  /** Only for a session that began before the cookie existed; its first renewal moves it into one. */
   getRefreshToken: () => string | null;
+  /** Whether the session should outlive the browser window ("Remember me"). */
+  isRemembered: () => boolean;
   /** The access token this tab holds now (the stored session is read first, so a token another tab renewed is seen). */
   getAccessToken: () => string | null;
   /** Re-reads the stored session into memory: another tab may have rotated the refresh token since this tab last looked. */
   syncSession: () => void;
   /** Stores the new token pair. */
-  onRefreshed: (tokens: { accessToken: string; refreshToken: string }) => void;
+  onRefreshed: (tokens: RenewedSession) => void;
 }
 
 let refreshHandlers: RefreshHandlers | null = null;
@@ -45,9 +69,15 @@ export function setRefreshHandlers(handlers: RefreshHandlers | null) {
   refreshHandlers = handlers;
 }
 
-interface RefreshedTokens {
-  accessToken: string;
-  refreshToken: string | null;
+const canRenew = () => Boolean(refreshHandlers?.getSessionId() || refreshHandlers?.getRefreshToken());
+
+/** Asks the API to keep the refresh token in the cookie, and says which session this is. */
+function cookieHeaders(): Record<string, string> {
+  const sessionId = refreshHandlers?.getSessionId();
+  return { 'X-Session-Cookie': refreshHandlers?.isRemembered() === false ? 'session' : 'persist', ...(sessionId ? { 'X-Session-Id': sessionId } : {}) };
+}
+
+interface RefreshedTokens extends RenewedSession {
   renewedElsewhere?: boolean;
 }
 
@@ -68,15 +98,15 @@ async function refreshSession(staleAccessToken: string): Promise<string> {
   refreshInFlight ??= withRefreshLock(async (): Promise<RefreshedTokens> => {
     handlers.syncSession();
     const current = handlers.getAccessToken();
-    // Another tab renewed the session while this one waited: use its token and spend nothing.
-    if (current && staleAccessToken && current !== staleAccessToken) return { accessToken: current, refreshToken: null, renewedElsewhere: true };
+    // Renewed while this call waited: use that token and spend nothing.
+    if (current && current !== staleAccessToken) return { accessToken: current, renewedElsewhere: true };
+    if (!canRenew()) throw new Error('No refresh token');
     const refreshToken = handlers.getRefreshToken();
-    if (!refreshToken) throw new Error('No refresh token');
-    const response = await axios.post<{ data: { accessToken: string; refreshToken: string } }>(
-      `${axiosClient.defaults.baseURL}/admin/auth/refresh`,
-      { refreshToken },
-      { headers: { Accept: 'application/json' }, timeout: 20_000 },
-    );
+    const response = await axios.post<{ data: RenewedSession }>(`${axiosClient.defaults.baseURL}/admin/auth/refresh`, refreshToken ? { refreshToken } : {}, {
+      headers: { Accept: 'application/json', ...cookieHeaders() },
+      withCredentials: true,
+      timeout: 20_000,
+    });
     return response.data.data;
   }).finally(() => {
     refreshInFlight = null;
@@ -84,7 +114,7 @@ async function refreshSession(staleAccessToken: string): Promise<string> {
 
   const tokens = await refreshInFlight;
   if (!tokens?.accessToken) throw new Error('Refresh returned no token');
-  if (!tokens.renewedElsewhere && tokens.refreshToken) handlers.onRefreshed({ accessToken: tokens.accessToken, refreshToken: tokens.refreshToken });
+  if (!tokens.renewedElsewhere) handlers.onRefreshed({ accessToken: tokens.accessToken, sessionId: tokens.sessionId, refreshToken: tokens.refreshToken });
   // The request interceptor reads this, so the repeated call goes out with the new token whichever tab renewed it.
   setAccessToken(tokens.accessToken);
   return tokens.accessToken;
@@ -94,24 +124,30 @@ type RetriableConfig = InternalAxiosRequestConfig & { __retried?: boolean };
 
 const isAuthCall = (url: string | undefined) => /\/admin\/auth\/(login|refresh|logout)/.test(url ?? '');
 
+/** The API being unreachable, slow or erroring does not end the session: that one request fails and the next can succeed. */
+function endSessionIfRefused(refreshError: unknown): void {
+  const refused = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
+  const unreachable = axios.isAxiosError(refreshError) && refused === undefined && !refreshError.request;
+  if (refused !== undefined ? [400, 401, 403].includes(refused) : unreachable || !axios.isAxiosError(refreshError)) onUnauthorized?.();
+}
+
 axiosClient.interceptors.response.use(
   (response) => response,
   async (error: unknown) => {
     if (!axios.isAxiosError(error) || error.response?.status !== 401) return Promise.reject(error);
 
     const request = error.config as RetriableConfig | undefined;
+    // The renewal a request was waiting for: `endSessionIfRefused` has already decided about the session.
+    if (request?.url?.endsWith('/admin/auth/refresh')) return Promise.reject(error);
     // An access token lasts minutes; the session behind it lasts days. A 401 on a call made with a token means the token ran out, not
     // that the administrator is signed out: renew it and repeat the call once. Only the API refusing the refresh token ends the session.
-    if (request && !request.__retried && !isAuthCall(request.url) && refreshHandlers?.getRefreshToken()) {
+    if (request && !request.__retried && !isAuthCall(request.url) && canRenew()) {
       request.__retried = true;
       let accessToken: string;
       try {
         accessToken = await refreshSession(String(request.headers?.get?.('Authorization') ?? '').replace(/^Bearer /, ''));
       } catch (refreshError) {
-        // The API being unreachable, slow or erroring does not end the session: this one request fails and the next can succeed.
-        const refused = axios.isAxiosError(refreshError) ? refreshError.response?.status : undefined;
-        const unreachable = axios.isAxiosError(refreshError) && refused === undefined && !refreshError.request;
-        if (refused !== undefined ? [400, 401, 403].includes(refused) : unreachable || !axios.isAxiosError(refreshError)) onUnauthorized?.();
+        endSessionIfRefused(refreshError);
         return Promise.reject(error);
       }
       request.headers.set('Authorization', `Bearer ${accessToken}`);
