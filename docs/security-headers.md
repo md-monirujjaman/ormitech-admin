@@ -7,17 +7,14 @@ shell instead of 404 got cached by Cloudflare and browsers for hours and left th
 
 Added: `X-Content-Type-Options: nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy:
 strict-origin-when-cross-origin`, `Strict-Transport-Security: max-age=63072000; includeSubDomains`,
-`Permissions-Policy: geolocation=(), camera=(), microphone=()`, and `Content-Security-Policy-Report-Only`.
+`Permissions-Policy: geolocation=(), camera=(), microphone=()`, and `Content-Security-Policy`.
 
-## Why Report-Only
-CSP is in **Report-Only** mode: it can only report a violation (to the browser's own devtools console right now —
-no `report-to`/`report-uri` collector is wired up), never block anything. Nothing can break from this as shipped.
-Before switching to an enforcing `Content-Security-Policy`:
-1. Deploy this as-is and use the admin panel normally for a few days.
-2. Check the devtools console for `Content-Security-Policy-Report-Only` violation messages. None are expected —
-   Turnstile, the API origin, and the one inline script in `index.html` are already allow-listed — but this is
-   the step that would catch one before it becomes a real break.
-3. Only then change `Content-Security-Policy-Report-Only` to `Content-Security-Policy`.
+## The policy is enforced
+A `Content-Security-Policy` blocks what it does not list: a new outside host (script, frame, API, font, media) must be added to the Caddyfile,
+or that feature stops working in the browser with nothing in the server logs. The console names the blocked address and the directive.
+
+- `{csp_api}` come from the `map` above the header block: staging talks to its own API, every other host to the live one.
+- `static.cloudflareinsights.com` is the analytics script Cloudflare adds to every page.
 
 ## The sha256 hash in script-src
 `index.html` has one inline `<script>` (no `src`): the theme-init script. Static SPA, no per-request nonce, so it's

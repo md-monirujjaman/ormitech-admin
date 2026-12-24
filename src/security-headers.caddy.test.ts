@@ -34,8 +34,8 @@ function headerBlock(caddyfileText: string): string {
 }
 
 function cspValue(headerBlockText: string): string {
-  const match = /Content-Security-Policy-Report-Only\s+`([^`]*)`/.exec(headerBlockText);
-  if (!match) throw new Error("No Content-Security-Policy-Report-Only directive found in the header block");
+  const match = /\bContent-Security-Policy\s+`([^`]*)`/.exec(headerBlockText);
+  if (!match) throw new Error("No enforced Content-Security-Policy directive found in the header block");
   return match[1]!;
 }
 
@@ -49,8 +49,9 @@ describe("Caddyfile security headers", () => {
     }
   });
 
-  it("is still Content-Security-Policy-Report-Only, not Content-Security-Policy", () => {
-    expect(block).not.toMatch(/[^-]Content-Security-Policy\s+`/);
+  it("enforces the policy instead of only reporting", () => {
+    expect(block).toMatch(/\bContent-Security-Policy\s+`/);
+    expect(block).not.toContain("Content-Security-Policy-Report-Only");
   });
 
   it("hashes the inline script in index.html and lists exactly that hash in script-src", () => {
@@ -70,6 +71,12 @@ describe("Caddyfile security headers", () => {
 
   it("still allows the Turnstile widget script and the API origin", () => {
     expect(csp).toContain("https://challenges.cloudflare.com");
-    expect(csp).toContain("https://api.ormitechit.com");
+    expect(caddyfile).toContain("https://api.ormitechit.com wss://api.ormitechit.com");
+  });
+
+  it('allows calls to the API of this host and no inline or evaluated script', () => {
+    const directive = (name: string): string => csp.split('; ').find((part) => part.startsWith(`${name} `)) ?? '';
+    expect(directive('connect-src')).toContain('{csp_api}');
+    expect(directive('script-src')).not.toContain('unsafe');
   });
 });
