@@ -17,7 +17,8 @@ or that feature stops working in the browser with nothing in the server logs. Th
 - `static.cloudflareinsights.com` is the analytics script Cloudflare adds to every page.
 
 ## The sha256 hash in script-src
-`index.html` has one inline `<script>` (no `src`): the theme-init script. Static SPA, no per-request nonce, so it's
+`index.html` has two inline `<script>` tags (no `src`): the theme-init script, and the one that loads the page again when a build file is
+missing during a deploy. Static SPA, no per-request nonce, so each is
 allow-listed by the sha256 hash of its exact content rather than `'unsafe-inline'`. Edit it, or add a new inline
 script, and `src/security-headers.caddy.test.ts` fails with the hash to add.
 
