@@ -10,12 +10,12 @@ import { useIntegrations } from '../hooks';
  * A read-only picture of the platform's integrations: what can be connected and how many customer channels of each kind are connected, failing or
  * waiting. Customers connect their own channels in their workspace; nothing here changes a connection or shows a credential.
  */
-export default function IntegrationsPage() {
+export default function IntegrationsPage({ view = 'overview' }: { view?: 'overview' | 'health' }) {
   const query = useIntegrations();
   const rows = query.data?.integrations;
   return (
     <div className="space-y-6">
-      <PageHeader showMockNotice={false} title="Integrations" description="What can be connected, and how many customer channels of each kind are connected, failing or waiting. Read-only." />
+      <PageHeader showMockNotice={false} title={view === 'health' ? 'Channel Health' : 'Integrations'} description={view === 'health' ? 'How many customer channels of each kind are connected, failing or waiting, and when they were last checked. Read-only.' : 'What can be connected, and how many customer channels of each kind are connected, failing or waiting. Read-only.'} />
       {query.isError && !rows ? (
         <ErrorState title="Couldn't load integrations" description={apiErrorMessage(query.error, 'The OrmiTech API refused the request.')} onRetry={() => query.refetch()} />
       ) : !rows ? (
@@ -27,7 +27,7 @@ export default function IntegrationsPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Integration</TableHead>
-              <TableHead>Availability</TableHead>
+              {view === 'overview' && <TableHead>Availability</TableHead>}
               <TableHead>Connected</TableHead>
               <TableHead>Failing</TableHead>
               <TableHead>Waiting</TableHead>
@@ -40,11 +40,13 @@ export default function IntegrationsPage() {
               <TableRow key={row.key}>
                 <TableCell>
                   {row.name}
-                  {row.description && <span className="block text-xs text-muted-foreground">{row.description}</span>}
+                  {view === 'overview' && row.description && <span className="block text-xs text-muted-foreground">{row.description}</span>}
                 </TableCell>
-                <TableCell>
-                  <Badge variant="outline">{row.availability.replace(/_/g, ' ')}</Badge>
-                </TableCell>
+                {view === 'overview' && (
+                  <TableCell>
+                    <Badge variant="outline">{row.availability.replace(/_/g, ' ')}</Badge>
+                  </TableCell>
+                )}
                 <TableCell>{row.connected}</TableCell>
                 <TableCell>{row.error > 0 ? <Badge variant="destructive">{row.error}</Badge> : 0}</TableCell>
                 <TableCell>{row.pending}</TableCell>

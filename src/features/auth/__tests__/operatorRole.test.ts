@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { NAV_SECTIONS } from '@/lib/navigation';
+import { ROUTES } from '@/lib/constants';
+import { NAV_SECTIONS, navDestinations } from '@/lib/navigation';
 import { hasPermission } from '@/lib/permissions';
 import { toAdminUser } from '../authApi';
 
@@ -37,7 +38,7 @@ describe('how the API roles map onto the panel', () => {
 
 describe('the add-ons menu', () => {
   it('is in the navigation behind addons.read, not plans.read, so an operator never sees a page the API refuses', () => {
-    const items = NAV_SECTIONS.flatMap((section) => section.items).filter((item) => item.label === 'Add-ons' || item.label === 'Add-on requests');
+    const items = NAV_SECTIONS.flatMap((section) => section.items).flatMap(navDestinations).filter((page) => page.href === ROUTES.addonCatalog || page.href === ROUTES.addonRequests);
     expect(items).toHaveLength(2);
     expect(items.every((item) => item.permission === 'addons.read')).toBe(true);
   });

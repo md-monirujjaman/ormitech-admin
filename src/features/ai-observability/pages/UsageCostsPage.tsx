@@ -49,7 +49,7 @@ export default function UsageCostsPage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="AI Usage & Costs" description="AI requests, tokens and the cost the provider reported, across every workspace. What each user is charged in credits is in the Credit System." showMockNotice={false} />
+      <PageHeader title="AI Usage & Costs" description="AI requests, tokens and the cost the provider reported, across every workspace. What each user is charged in credits is on the Credits page." showMockNotice={false} />
       <FilterBar state={state} onChange={change} organizationName={organizationName} />
 
       {query.isError && !data ? (
@@ -76,7 +76,7 @@ export default function UsageCostsPage() {
             <Stat label="Credits measured but not charged" value={amount(data.totals.creditsShadow)} hint="Calculated in shadow mode only" />
           </div>
           <p className="-mt-3 text-xs text-muted-foreground">
-            Credit amounts and rules are managed in the <Link className="underline" to={ROUTES.aiCreditSystem}>Credit System</Link>.
+            Credit amounts and rules are managed in <Link className="underline" to={ROUTES.aiCreditSystem}>Credits</Link>.
           </p>
 
           <Card className="space-y-3 p-5">

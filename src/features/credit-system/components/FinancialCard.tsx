@@ -109,7 +109,7 @@ export function FinancialCard({ canWrite, onDirtyChange }: { canWrite: boolean; 
         <CardHeader>
           <CardTitle>Financial settings</CardTitle>
           <CardDescription>
-            How verified actual AI cost in USD becomes credits: marked cost = cost × (1 + plan markup ÷ 100), credits = marked cost ÷ credit value. The markup belongs to each plan (Plans & budgets tab), not here. The costs of all the requests of one customer turn are added first, and the result is rounded once, when the credits are taken. No value is assumed: empty means not decided.
+            How verified actual AI cost in USD becomes credits: marked cost = cost × (1 + plan markup ÷ 100), credits = marked cost ÷ credit value. The markup belongs to each plan (Budgets tab), not here. The costs of all the requests of one customer turn are added first, and the result is rounded once, when the credits are taken. No value is assumed: empty means not decided.
           </CardDescription>
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={settings.financial.complete ? 'success' : 'warning'}>{settings.financial.complete ? 'All three set' : `Not set: ${settings.financial.missing.length} of 3`}</Badge>

@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { ROLE_DEFINITIONS, resolvePermissions } from '@/lib/permissions';
-import { NAV_SECTIONS } from '@/lib/navigation';
+import { NAV_SECTIONS, navDestinations } from '@/lib/navigation';
 import { ROUTES } from '@/lib/constants';
 import type { Permission } from '@/types/auth';
 import AiProvidersPage from '../pages/AiProvidersPage';
@@ -31,11 +31,9 @@ describe('AiProvidersPage', () => {
   });
 
   it('shows the sections, with the connection first, and no provider or plan-access tab', async () => {
-    renderWithClient(<AiProvidersPage />);
+    renderWithClient(<AiProvidersPage view="gateway" />);
     expect(screen.getByRole('tab', { name: 'Connection' })).toBeTruthy();
     expect(screen.getByRole('tab', { name: 'Models' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Routing' })).toBeTruthy();
-    expect(screen.getByRole('tab', { name: 'Instructions' })).toBeTruthy();
     expect(screen.queryByRole('tab', { name: 'Providers' })).toBeNull();
     expect(screen.queryByRole('tab', { name: 'Plan access' })).toBeNull();
     expect(await screen.findByText('https://openrouter.ai/api/v1')).toBeTruthy();
@@ -43,16 +41,29 @@ describe('AiProvidersPage', () => {
   });
 
   it('moves between sections and loads each section’s data from the API', async () => {
-    renderWithClient(<AiProvidersPage />);
+    renderWithClient(<AiProvidersPage view="gateway" />);
     await screen.findByText('https://openrouter.ai/api/v1');
     await userEvent.click(screen.getByRole('tab', { name: 'Models' }));
     expect(await screen.findByText('Fixture A')).toBeTruthy();
     expect(http.get).toHaveBeenCalledWith('/admin/ai/models');
   });
 
+  it('opens routing and instructions as pages of their own, with the same data', async () => {
+    http.get.mockImplementation(() => new Promise(() => undefined));
+    const routing = renderWithClient(<AiProvidersPage view="routing" />);
+    await waitFor(() => expect(http.get).toHaveBeenCalled());
+    expect(screen.queryByRole('tab', { name: 'Connection' })).toBeNull();
+    expect(http.get).toHaveBeenCalledWith('/admin/ai/routing');
+    routing.unmount();
+    http.get.mockClear();
+    renderWithClient(<AiProvidersPage view="instructions" />);
+    await waitFor(() => expect(http.get).toHaveBeenCalledWith('/admin/ai/routing'));
+    expect(screen.queryByRole('tab', { name: 'Connection' })).toBeNull();
+  });
+
   it('shows a notice after a connection test, which can be dismissed', async () => {
     http.post.mockResolvedValue(ok({ gateway: gateway(), check: { status: 'healthy', error: null } }));
-    renderWithClient(<AiProvidersPage />);
+    renderWithClient(<AiProvidersPage view="gateway" />);
     await screen.findByText('https://openrouter.ai/api/v1');
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
     const notice = (await screen.findAllByRole('status')).find((node) => node.textContent?.includes('OpenRouter accepted the key.'));
@@ -63,7 +74,7 @@ describe('AiProvidersPage', () => {
 
   it('announces an error as an alert, and keeps it until it is dismissed', async () => {
     http.post.mockResolvedValue(ok({ gateway: gateway(), check: { status: 'unauthorized', error: 'http_401' } }));
-    renderWithClient(<AiProvidersPage />);
+    renderWithClient(<AiProvidersPage view="gateway" />);
     await screen.findByText('https://openrouter.ai/api/v1');
     await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
     await waitFor(() => expect(screen.getAllByRole('alert')[0]?.textContent).toContain('OpenRouter rejected the key (401).'));
@@ -71,7 +82,7 @@ describe('AiProvidersPage', () => {
 
   it('hides every control that changes something from a viewer without write permission', async () => {
     granted.list = ['ai_providers.read'];
-    renderWithClient(<AiProvidersPage />);
+    renderWithClient(<AiProvidersPage view="gateway" />);
     await screen.findByText('https://openrouter.ai/api/v1');
     expect(screen.queryByRole('button', { name: /Test connection/ })).toBeNull();
   });
@@ -79,7 +90,7 @@ describe('AiProvidersPage', () => {
   describe('with the mock data source', () => {
     it('asks for the live API and does not request or show anything', async () => {
       mode.mock = true;
-      renderWithClient(<AiProvidersPage />);
+      renderWithClient(<AiProvidersPage view="gateway" />);
       expect(screen.getByText('This page needs the live API')).toBeTruthy();
       expect(screen.queryByRole('tab')).toBeNull();
       expect(document.body.textContent).not.toContain('openrouter.ai');
@@ -99,8 +110,8 @@ describe('who sees the AI providers section', () => {
     expect(resolvePermissions(['SUPER_ADMIN'])).toEqual(expect.arrayContaining(['ai_providers.read', 'ai_providers.write']));
   });
 
-  it('has one navigation entry, behind that permission, next to AI Configuration', () => {
-    const items = NAV_SECTIONS.flatMap((section) => section.items);
+  it('has one navigation entry, behind that permission, next to the AI configuration', () => {
+    const items = NAV_SECTIONS.flatMap((section) => section.items).flatMap(navDestinations);
     const entry = items.filter((item) => item.href === ROUTES.aiProviders);
     expect(entry).toHaveLength(1);
     expect(entry[0]?.permission).toBe('ai_providers.read');

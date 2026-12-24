@@ -1,4 +1,4 @@
-import { LogOut, User } from 'lucide-react';
+import { Fingerprint, LogOut, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -48,6 +48,10 @@ export function ProfileMenu() {
         <DropdownMenuItem onSelect={() => navigate(ROUTES.profile)}>
           <User className="size-4" aria-hidden />
           Profile
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={() => navigate(ROUTES.twoFactor)}>
+          <Fingerprint className="size-4" aria-hidden />
+          Two-factor authentication
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem

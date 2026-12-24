@@ -45,7 +45,7 @@ describe('the template list', () => {
   it('links each row to its editor', async () => {
     renderEmail(<TemplatesTab canWrite />);
     const link = (await screen.findByText('Password reset link')) as HTMLAnchorElement;
-    expect(link.getAttribute('href')).toBe('/email/templates/auth.password_reset');
+    expect(link.getAttribute('href')).toBe('/messaging/templates/auth.password_reset');
   });
 
   it('searches by name or key, and says when nothing matches', async () => {
@@ -103,17 +103,12 @@ describe('the Email page', () => {
     http.post.mockImplementation(async () => ok(preview));
   });
 
-  it('opens on templates and switches between the two views', async () => {
-    const user = userEvent.setup();
-    renderEmail(<EmailPage />);
+  it('shows the templates on one tab and the delivery log on the other', async () => {
+    const { unmount } = renderEmail(<EmailPage view="templates" />);
     expect(await screen.findByText('Team invitation')).toBeTruthy();
-    expect(screen.queryByRole('tab', { name: 'Branding' })).toBeNull();
-    await user.click(screen.getByRole('tab', { name: 'Delivery' }));
-    expect(await screen.findByText('No emails match these filters yet.')).toBeTruthy();
-  });
-
-  it('opens straight on the view in the address', async () => {
-    renderEmail(<EmailPage />, { path: '/?tab=delivery' });
+    expect(screen.queryByText('No emails match these filters yet.')).toBeNull();
+    unmount();
+    renderEmail(<EmailPage view="delivery" />);
     expect(await screen.findByText('No emails match these filters yet.')).toBeTruthy();
   });
 });

@@ -28,12 +28,12 @@ describe('who sees AI credits', () => {
 describe('the AI gateway tabs', () => {
   beforeEach(() => http.get.mockImplementation(async () => ok([])));
 
-  it('has no Credit policy tab for anyone any more: credits are set in the Credit System page', async () => {
+  it('has no Credit policy tab for anyone any more: credits are set in the Credits page', async () => {
     for (const list of [['ai_providers.read', 'ai_credits.read'], ['ai_providers.read']]) {
       granted.list = list;
-      const view = renderWithClient(<AiProvidersPage />);
+      const view = renderWithClient(<AiProvidersPage view="gateway" />);
       expect(screen.queryByRole('tab', { name: 'Credit policy' })).toBeNull();
-      for (const name of ['Connection', 'Models', 'Routing', 'Instructions']) expect(screen.getByRole('tab', { name })).toBeTruthy();
+      for (const name of ['Connection', 'Models']) expect(screen.getByRole('tab', { name })).toBeTruthy();
       view.unmount();
     }
   });

@@ -22,9 +22,13 @@ import type { LimitKey } from '@/types/entitlements';
 import type { Quota } from '@/types/quota';
 
 /** Columns the table shows inline; the drawer shows every quota. */
-const COLUMN_KEYS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels'];
+const ALL_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels'];
 
-export default function UsagePage() {
+const MESSAGE_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages'];
+
+/** `messages` is the same table narrowed to the message quotas. */
+export default function UsagePage({ view = 'organizations' }: { view?: 'organizations' | 'messages' }) {
+  const columnKeys = view === 'messages' ? MESSAGE_COLUMNS : ALL_COLUMNS;
   const usageQuery = usePlatformUsage();
   const organizationsQuery = useOrganizations({ page: 1, pageSize: 100 });
   const plansQuery = usePlans();
@@ -76,7 +80,7 @@ export default function UsagePage() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Usage" description="What every tenant has consumed against its quotas this period." />
+      <PageHeader title={view === 'messages' ? 'Message Usage' : 'Usage'} description="What every tenant has consumed against its quotas this period." />
 
       {criticalAlerts.length > 0 && (
         <Card className="border-destructive/30">
@@ -130,7 +134,7 @@ export default function UsagePage() {
               <TableRow>
                 <TableHead>Organization</TableHead>
                 <TableHead>Plan</TableHead>
-                {COLUMN_KEYS.map((key) => (
+                {columnKeys.map((key) => (
                   <TableHead key={key}>{catalog.limits.find((limit) => limit.key === key)?.name ?? key}</TableHead>
                 ))}
                 <TableHead className="text-right">Details</TableHead>
@@ -141,7 +145,7 @@ export default function UsagePage() {
                 <TableRow key={row.organizationId}>
                   <TableCell className="font-medium text-foreground">{row.organizationName}</TableCell>
                   <TableCell className="text-sm text-muted-foreground">{row.planName}</TableCell>
-                  {COLUMN_KEYS.map((key) => {
+                  {columnKeys.map((key) => {
                     const quota = quotaFor(row.quotas, key);
                     return (
                       <TableCell key={key} className="whitespace-nowrap">

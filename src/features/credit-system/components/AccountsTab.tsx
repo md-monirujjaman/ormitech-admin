@@ -31,7 +31,7 @@ function Guide() {
       <CardContent>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
           <li>
-            <span className="font-medium text-foreground">Plans &amp; budgets tab:</span> give each plan a USD budget and a markup. That budget becomes credits at the credit value on the Settings tab.
+            <span className="font-medium text-foreground">Budgets tab:</span> give each plan a USD budget and a markup. That budget becomes credits at the credit value on the Settings tab.
           </li>
           <li>
             <span className="font-medium text-foreground">This tab:</span> every user has one plan (new sign-ups start on Free). Change it here and the credits for that plan are added to the user’s main wallet by themselves.

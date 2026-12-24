@@ -10,14 +10,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import { GatewaysCard } from '@/features/credit-packs/components/GatewaysCard';
 import { usePermissions } from '@/hooks/usePermissions';
 import { apiErrorMessage } from '@/lib/apiError';
 import { percentToRate, ratePercent } from '../format';
 import { useBillingSettings, useSaveBillingSetting, useTaxCurrencyOverview } from '../hooks';
 
 /**
- * Tax & Currency: the defaults that pre-fill a new invoice, and what billing already uses. OrmiTech does not collect tax or take payment: there is no payment
- * gateway, so the default tax rate only fills in a form, and every invoice keeps the rate and currency it was made with. Saving a default never changes an invoice.
+ * Billing settings: the defaults that pre-fill a new invoice, what billing already uses, and which payment methods clients can use at checkout. OrmiTech does not
+ * collect tax, so the default tax rate only fills in a form, and every invoice keeps the rate and currency it was made with. Saving a default never changes an invoice.
  */
 export default function TaxCurrencyPage() {
   const { can } = usePermissions();
@@ -30,6 +31,7 @@ export default function TaxCurrencyPage() {
   const [label, setLabel] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saved, setSaved] = useState(false);
+  const [gatewayError, setGatewayError] = useState<string | null>(null);
 
   const stored = (key: string) => String(settings.data?.find((setting) => setting.key === key)?.value ?? '');
   useEffect(() => {
@@ -68,8 +70,8 @@ export default function TaxCurrencyPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        title="Tax & Currency"
-        description="What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. OrmiTech does not collect tax or take payment itself."
+        title="Tax, Currency & Payment Methods"
+        description="What a new invoice is pre-filled with, and the currencies and tax rates billing already uses. OrmiTech does not collect tax itself. The payment methods clients can use at checkout are at the end."
         showMockNotice={false}
       />
 
@@ -191,6 +193,9 @@ export default function TaxCurrencyPage() {
           </Card>
         </>
       )}
+
+      {gatewayError && <p role="alert" className="text-sm text-destructive">{gatewayError}</p>}
+      <GatewaysCard canWrite={canWrite} onError={setGatewayError} />
     </div>
   );
 }

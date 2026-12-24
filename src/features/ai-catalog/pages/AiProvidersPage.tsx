@@ -22,7 +22,7 @@ const TONE_STYLE: Record<NoticeTone, { box: string; icon: typeof CheckCircle2 }>
  * and this page only hides what it would refuse. Nothing is shown from mock data: with the mock data source it asks for
  * the live API instead of inventing models.
  */
-export default function AiProvidersPage() {
+export default function AiProvidersPage({ view }: { view: 'gateway' | 'routing' | 'instructions' }) {
   const { can } = usePermissions();
   const canWrite = can('ai_providers.write');
   const [notice, setNotice] = useState<{ message: string; tone: NoticeTone } | null>(null);
@@ -54,7 +54,7 @@ export default function AiProvidersPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI gateway & models"
-        description="Every AI request goes to OpenRouter through one key set on the server. Choose which models answer, how replies are routed and what instructions they follow. Credits are set in the Credit System page. Every workspace is answered by these models. Every change is recorded in the audit log."
+        description="Every AI request goes to OpenRouter through one key set on the server. Choose which models answer, how replies are routed and what instructions they follow. Credits are set on the Credits page. Every workspace is answered by these models. Every change is recorded in the audit log."
         showMockNotice={false}
       />
 
@@ -68,26 +68,22 @@ export default function AiProvidersPage() {
         </div>
       )}
 
-      <Tabs defaultValue="connection">
-        <TabsList>
-          <TabsTrigger value="connection">Connection</TabsTrigger>
-          <TabsTrigger value="models">Models</TabsTrigger>
-          <TabsTrigger value="routing">Routing</TabsTrigger>
-          <TabsTrigger value="instructions">Instructions</TabsTrigger>
-        </TabsList>
-        <TabsContent value="connection" className="pt-4">
-          <ConnectionTab canWrite={canWrite} notify={notify} />
-        </TabsContent>
-        <TabsContent value="models" className="pt-4">
-          <ModelsTab canWrite={canWrite} notify={notify} />
-        </TabsContent>
-        <TabsContent value="routing" className="pt-4">
-          <RoutingTab canWrite={canWrite} notify={notify} />
-        </TabsContent>
-        <TabsContent value="instructions" className="pt-4">
-          <InstructionsTab canWrite={canWrite} notify={notify} />
-        </TabsContent>
-      </Tabs>
+      {view === 'gateway' && (
+        <Tabs defaultValue="connection">
+          <TabsList>
+            <TabsTrigger value="connection">Connection</TabsTrigger>
+            <TabsTrigger value="models">Models</TabsTrigger>
+          </TabsList>
+          <TabsContent value="connection" className="pt-4">
+            <ConnectionTab canWrite={canWrite} notify={notify} />
+          </TabsContent>
+          <TabsContent value="models" className="pt-4">
+            <ModelsTab canWrite={canWrite} notify={notify} />
+          </TabsContent>
+        </Tabs>
+      )}
+      {view === 'routing' && <RoutingTab canWrite={canWrite} notify={notify} />}
+      {view === 'instructions' && <InstructionsTab canWrite={canWrite} notify={notify} />}
     </div>
   );
 }

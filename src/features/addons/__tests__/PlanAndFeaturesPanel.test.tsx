@@ -140,7 +140,7 @@ describe('PlanAndFeaturesPanel', () => {
   it('says add-ons are created first, and links to the catalogue, when none is enabled', () => {
     show(subscription({ catalog: [] }));
     expect(screen.getByText('No add-ons yet. Create them first.')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Go to Add-ons' }).getAttribute('href')).toBe('/admin/addon-catalog');
+    expect(screen.getByRole('link', { name: 'Go to Add-ons' }).getAttribute('href')).toBe('/plans/add-ons');
     expect(screen.queryByLabelText('Add-on')).toBeNull();
   });
 });

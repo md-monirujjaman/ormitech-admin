@@ -90,7 +90,7 @@ describe('UsageCostsPage', () => {
     expect(screen.getByText('4.5')).toBeTruthy();
     expect(screen.getByText(/openrouter credits, not converted to a currency/)).toBeTruthy();
     expect(screen.getByText('12')).toBeTruthy();
-    expect(screen.getAllByRole('link', { name: 'Credit System' }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Credits' }).length).toBeGreaterThan(0);
     expect(screen.getByText('vendor/model-a')).toBeTruthy();
     expect(screen.getByText('Alpha Shop')).toBeTruthy();
     expect(screen.getAllByText('Customer replies').length).toBeGreaterThan(1);
@@ -146,7 +146,7 @@ describe('AiLogsPage', () => {
     expect(await screen.findByText('Provider refused')).toBeTruthy();
     expect(screen.getByText('429')).toBeTruthy();
     expect(screen.getByText('rate_limited / rate_limit')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Open the conversation' }).getAttribute('href')).toBe(`/conversations/${ORG}/c1`);
+    expect(screen.getByRole('link', { name: 'Open the conversation' }).getAttribute('href')).toBe(`/tenant-activity/conversations/${ORG}/c1`);
     expect(screen.getByText(/never holds message text/)).toBeTruthy();
   });
 
