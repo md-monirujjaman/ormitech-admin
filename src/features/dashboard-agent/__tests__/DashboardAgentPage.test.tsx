@@ -46,8 +46,8 @@ describe('the Dashboard Agent page', () => {
     serve();
   });
 
-  it('is in the Product navigation for super admins, on its own route', () => {
-    expect(findNavMeta(ROUTES.dashboardAgent)).toEqual({ title: 'Dashboard Agent', section: 'AI Management' });
+  it('is an AI tab for super admins, on its own route', () => {
+    expect(findNavMeta(ROUTES.dashboardAgent)).toEqual({ title: 'Dashboard Agent', section: 'AI' });
   });
 
   it('shows how answers did and each thumbs down with the workspace, reason, note, question and answer', async () => {

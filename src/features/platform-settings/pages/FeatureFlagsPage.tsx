@@ -36,7 +36,7 @@ export default function FeatureFlagsPage() {
     <div className="space-y-6">
       <PageHeader
         title="Feature Flags"
-        description="Switches the platform reads to ship a feature dark or roll it out to some workspaces first. What a plan includes is set in Features & Limits."
+        description="Switches the platform reads to ship a feature dark or roll it out to some workspaces first. What a plan includes is set in Plans & Pricing, Features."
         showMockNotice={false}
         actions={
           canWrite && (

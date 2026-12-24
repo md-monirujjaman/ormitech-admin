@@ -4,6 +4,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { useAuthStore } from '@/store/authStore';
 import { useUIStore } from '@/store/uiStore';
 import { NavItem } from '@/components/navigation/NavItem';
+import { findNavMatch, navDestinations } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 import type { NavSection as NavSectionType } from '@/types/navigation';
 
@@ -15,12 +16,17 @@ export function NavSection({ section, collapsed, onNavigate }: { section: NavSec
   // A moderator has Fast Support and nothing else: the links that need no permission (the dashboard) are not for them either.
   const moderator = useAuthStore((state) => state.admin?.roles.includes('MODERATOR') ?? false);
   // In the narrow icon-only sidebar the entries that are not built yet would only be noise.
-  const visibleItems = section.items.filter((item) => can(item.permission) && (!moderator || item.permission !== undefined) && !(collapsed && item.soon));
+  const visibleItems = section.items.flatMap((item) => {
+    if (collapsed && item.soon) return [];
+    const first = navDestinations(item).find((page) => can(page.permission) && (!moderator || page.permission !== undefined));
+    return first ? [{ item, href: first.href }] : [];
+  });
 
   if (visibleItems.length === 0) return null;
 
   // The section holding the page being looked at is always open, so the active entry is never hidden.
-  const holdsCurrentPage = visibleItems.some((item) => pathname === item.href || pathname.startsWith(`${item.href}/`));
+  const current = findNavMatch(pathname)?.item;
+  const holdsCurrentPage = visibleItems.some(({ item }) => item === current);
   const open = collapsed || !folded || holdsCurrentPage;
 
   return (
@@ -38,8 +44,8 @@ export function NavSection({ section, collapsed, onNavigate }: { section: NavSec
       )}
       {open && (
         <div className={cn('space-y-0.5', collapsed && 'pt-3')}>
-          {visibleItems.map((item) => (
-            <NavItem key={item.href} item={item} collapsed={collapsed} onNavigate={onNavigate} />
+          {visibleItems.map(({ item, href }) => (
+            <NavItem key={item.label} item={item} href={href} isActive={item === current} collapsed={collapsed} onNavigate={onNavigate} />
           ))}
         </div>
       )}

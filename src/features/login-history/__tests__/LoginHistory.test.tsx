@@ -88,7 +88,7 @@ describe('LoginHistoryPage', () => {
     http.get.mockResolvedValue(ok({ available: false, last24Hours: { successes: 0, failures: 0, blocked: 0, failingAddresses: 0 }, items: [], next: null }));
     page();
     expect(await screen.findByText('The sign-in log is not set up yet')).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Active sessions' }).getAttribute('href')).toBe('/admin-users');
+    expect(screen.getByRole('link', { name: 'Active sessions' }).getAttribute('href')).toBe('/admin-users/sessions');
   });
 
   it('shows an error state when the API refuses', async () => {

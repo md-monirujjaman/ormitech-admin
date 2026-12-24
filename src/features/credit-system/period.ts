@@ -24,3 +24,5 @@ export interface FilterDraft {
   model: string;
   status: OperationStatus | '';
 }
+
+export const blankDraft = (): FilterDraft => ({ ...defaultPeriod(), organizationId: '', kind: '', model: '', status: '' });

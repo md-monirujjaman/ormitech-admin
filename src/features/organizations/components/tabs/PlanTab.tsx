@@ -13,7 +13,7 @@ import type { Plan } from '@/types/plan';
 function AccountPlanLink() {
   return (
     <Link to={ROUTES.aiCreditSystem} className="font-medium text-foreground underline underline-offset-4">
-      Change it in Credit System, Accounts
+      Change it in Credits, Accounts
     </Link>
   );
 }
@@ -33,7 +33,7 @@ export function PlanTab({
     return (
       <EmptyState
         title="No plan found"
-        description="This organization’s plan has no features set, so it inherits no entitlements. The plan belongs to the account: set it in Credit System, Accounts."
+        description="This organization’s plan has no features set, so it inherits no entitlements. The plan belongs to the account: set it in Credits, Accounts."
         action={<AccountPlanLink />}
       />
     );

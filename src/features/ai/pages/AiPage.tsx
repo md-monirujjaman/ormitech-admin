@@ -18,7 +18,7 @@ const SUMMARY_PAGE_SIZE = 100;
  * Platform-wide AI configuration overview. Per-organization settings (model, prompt, knowledge sources, limits)
  * live on each organization's AI tab; this page shows where AI stands across tenants.
  *
- * Models, routing and the platform's instructions are under AI Gateway & Models; this page only shows where AI is switched
+ * Models, routing and the platform's instructions are on the other AI tabs; this page only shows where AI is switched
  * on across workspaces.
  */
 export default function AiPage() {
@@ -49,7 +49,7 @@ export default function AiPage() {
     <div className="space-y-6">
       <PageHeader
         title="AI Configuration"
-        description="How AI is configured across tenants. Which model answers and the platform’s instructions are under AI Gateway & Models; each workspace’s own instructions and knowledge are on its AI tab."
+        description="How AI is configured across tenants. Which model answers and the platform’s instructions are on the Gateway, Routing and Instructions tabs; each workspace’s own instructions and knowledge are on its AI tab."
       />
 
       <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">

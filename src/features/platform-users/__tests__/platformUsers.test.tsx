@@ -6,7 +6,7 @@ import { axiosClient } from '@/api/axiosClient';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
 import { AdminSessionsPanel } from '@/features/admins/components/AdminSessionsPanel';
 import { describeDevice } from '@/features/admins/device';
-import { NAV_SECTIONS } from '@/lib/navigation';
+import { NAV_SECTIONS, navDestinations } from '@/lib/navigation';
 import { ROUTES } from '@/lib/constants';
 import UsersPage from '../pages/UsersPage';
 
@@ -107,7 +107,7 @@ describe('describeDevice', () => {
 
 describe('Navigation', () => {
   it('has no entry left that is only a placeholder page', () => {
-    const hrefs = NAV_SECTIONS.flatMap((section) => section.items.map((item) => item.href));
+    const hrefs = NAV_SECTIONS.flatMap((section) => section.items.flatMap(navDestinations).map((page) => page.href));
     for (const gone of ['/api', '/webhooks', '/integrations', '/jobs', '/security-events', '/settings', '/notifications', '/feature-flags', '/support']) {
       expect(hrefs).not.toContain(gone);
     }
@@ -118,18 +118,15 @@ describe('Navigation', () => {
 describe('Sidebar structure', () => {
   const items = NAV_SECTIONS.flatMap((section) => section.items);
 
-  it('has the eleven planned sections, in order', () => {
+  it('has the planned sections, in order', () => {
     expect(NAV_SECTIONS.map((section) => section.label)).toEqual([
       'Overview',
       'Customers',
-      'Product Management',
-      'AI Management',
-      'Billing & Finance',
-      'Content Management',
-      'Platform & Infrastructure',
+      'Product',
+      'Finance',
+      'AI & Content',
+      'Platform',
       'Security & Access',
-      'Support Center',
-      'Communication',
       'Settings',
     ]);
   });
@@ -137,15 +134,15 @@ describe('Sidebar structure', () => {
   it('marks every entry without a page as Soon, under /soon/, and never a real entry', () => {
     const soon = items.filter((item) => item.soon);
     for (const item of soon) {
-      expect(item.href.startsWith('/soon/')).toBe(true);
+      expect(item.href?.startsWith('/soon/')).toBe(true);
       expect(item.badge).toBe('Soon');
       expect(item.permission).toBeUndefined();
     }
-    for (const item of items.filter((entry) => !entry.soon)) expect(item.href.startsWith('/soon/')).toBe(false);
+    for (const page of items.filter((entry) => !entry.soon).flatMap(navDestinations)) expect(page.href.startsWith('/soon/')).toBe(false);
   });
 
   it('gives every entry its own address', () => {
-    const hrefs = items.map((item) => item.href);
+    const hrefs = items.flatMap(navDestinations).map((page) => page.href);
     expect(new Set(hrefs).size).toBe(hrefs.length);
   });
 });

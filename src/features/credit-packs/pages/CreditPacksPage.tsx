@@ -9,7 +9,6 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { usePermissions } from '@/hooks/usePermissions';
 import { apiErrorMessage } from '@/lib/apiError';
-import { GatewaysCard } from '../components/GatewaysCard';
 import { creditPacksApi, type CreditOrder, type CreditPack } from '../api';
 
 const INPUT = 'h-9 rounded-md border border-input bg-background px-3 text-sm';
@@ -93,8 +92,6 @@ export default function CreditPacksPage() {
     <div className="space-y-6">
       <PageHeader showMockNotice={false} title="Credit packs & orders" description="The credit packs clients can buy, and their orders. Confirming an order adds its credit once." />
       {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-
-      <GatewaysCard canWrite={canWrite} onError={setError} />
 
       {canWrite && (
         <Card className="space-y-3 p-4">

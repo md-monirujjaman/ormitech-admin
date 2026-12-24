@@ -71,7 +71,7 @@ describe('TaxCurrencyPage', () => {
     expect(screen.getByLabelText('Default tax rate (%)')).toHaveProperty('value', '0');
     expect(screen.getByLabelText('Tax name')).toHaveProperty('value', 'Tax');
     expect(screen.getByText(/never changes an invoice that exists/)).toBeTruthy();
-    expect(screen.getByText(/does not collect tax or take payment/)).toBeTruthy();
+    expect(screen.getByText(/does not collect tax itself/)).toBeTruthy();
   });
 
   it('saves only what changed, sending the rate as a fraction', async () => {

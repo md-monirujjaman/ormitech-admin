@@ -57,11 +57,11 @@ export default function LoginHistoryPage() {
     <div className="space-y-6">
       <PageHeader
         title="Sessions & Login History"
-        description="Every attempt to sign in to this panel: who, from where, and what came of it. Live sessions are on Admin Users."
+        description="Every attempt to sign in to this panel: who, from where, and what came of it. Live sessions are on the Sessions tab."
         showMockNotice={false}
         actions={
           <Button asChild variant="outline">
-            <Link to={ROUTES.adminUsers}>
+            <Link to={ROUTES.adminSessions}>
               <Laptop className="size-4" aria-hidden />
               Active sessions
             </Link>

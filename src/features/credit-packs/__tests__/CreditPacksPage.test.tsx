@@ -4,6 +4,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
+import TaxCurrencyPage from '@/features/tax-currency/pages/TaxCurrencyPage';
 import CreditPacksPage from '../pages/CreditPacksPage';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
@@ -40,18 +41,6 @@ describe('CreditPacksPage', () => {
     await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/billing/credit-orders/o1/settle', { note: 'bKash BKX1 checked' }));
   });
 
-  it('switches a payment method on, in the mode chosen, and tests it', async () => {
-    http.put.mockResolvedValue(ok(gateways.map((g) => (g.key === 'paystation' ? { ...g, enabled: true } : g))));
-    http.post.mockResolvedValue(ok({ ok: true, message: 'PayStation sandbox accepted the credentials.' }));
-    renderWithClient(<MemoryRouter><CreditPacksPage /></MemoryRouter>);
-    expect(await screen.findByText('PayStation')).toBeTruthy();
-    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
-    expect(await screen.findByText('PayStation sandbox accepted the credentials.')).toBeTruthy();
-    expect(http.post).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation/test');
-    await userEvent.click(screen.getAllByRole('button', { name: 'Switch on' })[0]!);
-    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation', { enabled: true, mode: 'sandbox', customerPaysFee: false, position: 10 }));
-  });
-
   it('shows why a failed payment failed: the category, the gateway\'s words and the filtered detail', async () => {
     const failed = { ...order, status: 'failed', provider: 'paystation', failureCode: 'online_transactions_off', failureMessage: 'E-commerce transaction not permitted', failureDetail: { trx_status: 'failed', payment_method: 'visa' }, failedAt: '2026-12-20T10:00:00Z' };
     http.get.mockImplementation((url: string) => Promise.resolve(ok(url.includes('payment-gateways') ? gateways : url.includes('credit-orders') ? [failed, { ...order, id: 'o2', status: 'failed' }] : [pack])));
@@ -63,5 +52,20 @@ describe('CreditPacksPage', () => {
     expect(reason!.textContent).toContain('payment_method: visa');
     expect(none!.textContent).toContain('Reason not given by the gateway');
     expect(none!.textContent).toContain('No reason was kept');
+  });
+});
+
+describe('payment methods', () => {
+  it('are switched on in the billing settings, in the mode chosen, and tested there', async () => {
+    http.get.mockImplementation((url: string) => (url.includes('payment-gateways') ? Promise.resolve(ok(gateways)) : new Promise(() => undefined)));
+    http.put.mockResolvedValue(ok(gateways.map((g) => (g.key === 'paystation' ? { ...g, enabled: true } : g))));
+    http.post.mockResolvedValue(ok({ ok: true, message: 'PayStation sandbox accepted the credentials.' }));
+    renderWithClient(<MemoryRouter><TaxCurrencyPage /></MemoryRouter>);
+    expect(await screen.findByText('PayStation')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Test connection' }));
+    expect(await screen.findByText('PayStation sandbox accepted the credentials.')).toBeTruthy();
+    expect(http.post).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation/test');
+    await userEvent.click(screen.getAllByRole('button', { name: 'Switch on' })[0]!);
+    await waitFor(() => expect(http.put).toHaveBeenCalledWith('/admin/billing/payment-gateways/paystation', { enabled: true, mode: 'sandbox', customerPaysFee: false, position: 10 }));
   });
 });
