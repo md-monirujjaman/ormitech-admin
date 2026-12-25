@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest';
 import { axiosClient } from '@/api/axiosClient';
 import { apiFailure, ok, renderWithClient } from '@/features/ai-catalog/__tests__/testUtils';
@@ -411,5 +412,37 @@ describe('formatting', () => {
     expect(formatAge(425)).toBe('7m 5s');
     expect(formatAge(7_800)).toBe('2h 10m');
     expect(formatAge(273_600)).toBe('3d 4h');
+  });
+});
+
+describe('Service bookings', () => {
+  const quiet = { waiting: 1, unanswered: 0, unansweredSoon: 0, remindersScheduled: 4, remindersOverdue: 0 };
+
+  it('is left out while the API does not report it', async () => {
+    http.get.mockResolvedValue(ok(snapshot()));
+    renderWithClient(<ServerHealth />);
+    await screen.findByText('Nothing needs attention');
+    expect(screen.queryByText('Service bookings')).toBeNull();
+  });
+
+  it('shows the counts, and names the workspace behind a late reminder', async () => {
+    http.get.mockResolvedValue(
+      ok(snapshot({
+        needsAttention: true,
+        attention: [{ area: 'bookings', code: 'booking_reminders_overdue' }],
+        serviceBookings: { status: 'attention', counts: { ...quiet, remindersOverdue: 2 }, byWorkspace: [{ organizationId: 'org-x', unansweredSoon: 0, remindersOverdue: 2 }] },
+      })),
+    );
+    renderWithClient(<MemoryRouter><ServerHealth /></MemoryRouter>);
+    expect(await screen.findByText(/Booking reminders are late/)).toBeTruthy();
+    expect(screen.getByText('Reminders late').nextSibling?.textContent).toBe('2');
+    expect(screen.getByText('2 late reminders')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'org-x' }).getAttribute('href')).toBe('/organizations/org-x');
+  });
+
+  it('says so when the bookings cannot be read', async () => {
+    http.get.mockResolvedValue(ok(snapshot({ needsAttention: true, attention: [{ area: 'bookings', code: 'bookings_unreadable' }], serviceBookings: { status: 'unavailable', counts: null, byWorkspace: [] } })));
+    renderWithClient(<ServerHealth />);
+    expect(await screen.findByText('Service bookings could not be read')).toBeTruthy();
   });
 });

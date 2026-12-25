@@ -7,7 +7,7 @@ export type QueuesStatus = 'ok' | 'backlog' | 'unavailable' | 'not_configured';
 export type OutboxStatus = 'off' | 'ok' | 'backlog' | 'stuck' | 'unavailable';
 
 export interface MonitoringAttention {
-  area: 'redis' | 'queues' | 'outbox';
+  area: 'redis' | 'queues' | 'outbox' | 'bookings';
   code: string;
   queue?: string;
 }
@@ -51,6 +51,13 @@ export interface OutboxMonitoring {
   stuck: number | null;
 }
 
+/** Service bookings and their reminders. Reminders have no queue: a sweep every 5 minutes sends them. */
+export interface ServiceBookingsMonitoring {
+  status: 'ok' | 'attention' | 'unavailable';
+  counts: { waiting: number; unanswered: number; unansweredSoon: number; remindersScheduled: number; remindersOverdue: number } | null;
+  byWorkspace: Array<{ organizationId: string; unansweredSoon: number; remindersOverdue: number }>;
+}
+
 export interface MonitoringSnapshot {
   checkedAt: string;
   needsAttention: boolean;
@@ -58,4 +65,6 @@ export interface MonitoringSnapshot {
   redis: RedisMonitoring;
   queues: QueuesMonitoring;
   outbox: OutboxMonitoring;
+  /** Missing while the API is older than this panel. */
+  serviceBookings?: ServiceBookingsMonitoring | null;
 }

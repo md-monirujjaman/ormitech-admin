@@ -16,13 +16,13 @@ import { usePlatformUsage } from '@/features/billing/hooks';
 import { useCatalog } from '@/features/catalog/hooks';
 import { useOrganizations } from '@/features/organizations/hooks';
 import { usePlans } from '@/features/plans/hooks';
-import { formatLimit, resolveEntitlements } from '@/lib/entitlements';
+import { findPlan, formatLimit, resolveEntitlements } from '@/lib/entitlements';
 import { buildLimitAlerts, buildQuotas } from '@/lib/quotas';
 import type { LimitKey } from '@/types/entitlements';
 import type { Quota } from '@/types/quota';
 
 /** Columns the table shows inline; the drawer shows every quota. */
-const ALL_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels'];
+const ALL_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels', 'services', 'service_bookings', 'service_resources', 'service_branches'];
 
 const MESSAGE_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages'];
 
@@ -43,7 +43,8 @@ export default function UsagePage({ view = 'organizations' }: { view?: 'organiza
 
     return (usageQuery.data ?? []).map((usageRow) => {
       const organization = organizations.find((candidate) => candidate.id === usageRow.organizationId);
-      const plan = plans.find((candidate) => candidate.id === usageRow.planId);
+      // The API names a plan by its slug.
+      const plan = findPlan(plans, usageRow.planId);
       const resolved = resolveEntitlements(plan, organization?.overrides ?? { features: {}, channels: {}, limits: {} }, catalog);
       const quotas = buildQuotas(catalog.limits, resolved, usageRow.usage);
 

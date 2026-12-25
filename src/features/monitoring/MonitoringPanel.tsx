@@ -8,6 +8,7 @@ import { useAuthStore } from '@/store/authStore';
 import { AttentionCard } from './components/AttentionCard';
 import { OutboxCard } from './components/OutboxCard';
 import { QueuesCard } from './components/QueuesCard';
+import { ServiceBookingsCard } from './components/ServiceBookingsCard';
 import { RedisCard } from './components/RedisCard';
 import { MONITORING_REFRESH_MS, refusalStatus, useMonitoring } from './hooks';
 
@@ -78,6 +79,7 @@ export function MonitoringPanel() {
             <OutboxCard outbox={snapshot.outbox} />
           </div>
           <QueuesCard queues={snapshot.queues} attention={snapshot.attention} />
+          {snapshot.serviceBookings && <ServiceBookingsCard bookings={snapshot.serviceBookings} />}
         </>
       )}
     </div>

@@ -42,6 +42,9 @@ const ATTENTION_TEXT: Record<string, string> = {
   outbox_backlog: 'Outbox backlog',
   outbox_unreadable: 'The outbox could not be read',
   outbox_failed_rows: 'Outbox has failed rows',
+  bookings_unreadable: 'Service bookings could not be read',
+  booking_reminders_overdue: 'Booking reminders are late: the reminder sweep may have stopped',
+  booking_requests_unanswered: 'Booking requests for the next 24 hours have no answer from the workspace',
 };
 
 /** One line for a finding the API raised. A code this screen has not heard of is shown as it came, not hidden. */
@@ -50,7 +53,7 @@ export function attentionText(item: MonitoringAttention): string {
   return item.queue ? `${queueLabel(item.queue)} ${text}` : text;
 }
 
-export const AREA_LABEL: Record<MonitoringAttention['area'], string> = { redis: 'Redis', queues: 'Queues', outbox: 'Outbox' };
+export const AREA_LABEL: Record<MonitoringAttention['area'], string> = { redis: 'Redis', queues: 'Queues', outbox: 'Outbox', bookings: 'Bookings' };
 
 /** A boolean setting the server may not have reported: on / off / unknown. */
 export function onOff(value: boolean | null | undefined): { label: string; tone: Tone } {
