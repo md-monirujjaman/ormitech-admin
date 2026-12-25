@@ -10,6 +10,8 @@ import MaintenancePage from '../pages/MaintenancePage';
 import SystemConfigurationPage from '../pages/SystemConfigurationPage';
 
 vi.mock('@/api/axiosClient', () => ({ axiosClient: { get: vi.fn(), post: vi.fn(), put: vi.fn(), patch: vi.fn(), delete: vi.fn() } }));
+const WORKSPACES = [{ id: '11111111-1111-4111-8111-111111111111', name: 'Gym Buddy', slug: 'gym-buddy' }, { id: '22222222-2222-4222-8222-222222222222', name: 'Glow Salon', slug: 'glow-salon' }];
+vi.mock('@/features/organizations/hooks', () => ({ useOrganizations: ({ query }: { query?: string }) => ({ data: { items: WORKSPACES.filter((workspace) => !query || workspace.slug.includes(query)) } }) }));
 const granted = vi.hoisted(() => ({ list: ['settings.read', 'settings.write', 'feature_flags.read', 'feature_flags.write'] as string[] }));
 vi.mock('@/hooks/usePermissions', () => ({ usePermissions: () => ({ can: (permission?: string) => !permission || granted.list.includes(permission) }) }));
 const http = axiosClient as unknown as Record<'get' | 'post' | 'put' | 'patch' | 'delete', Mock>;
@@ -133,6 +135,23 @@ describe('FeatureFlagsPage', () => {
     await userEvent.type(within(dialog).getByLabelText(/Share of workspaces/), '10');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Create flag' }));
     await waitFor(() => expect(http.post).toHaveBeenCalledWith('/admin/feature-flags', { key: 'new-inbox', description: '', enabled: false, rollout: { percentage: 10 } }));
+  });
+
+  it('adds and removes a workspace by name, and warns when none is left', async () => {
+    const [shop, salon] = WORKSPACES.map((workspace) => workspace.id);
+    granted.list = [...granted.list, 'organizations.read'];
+    http.get.mockResolvedValue(ok([flag({ enabled: true, rollout: { organizationIds: [shop] } })]));
+    http.patch.mockResolvedValue(ok(flag()));
+    page(<FeatureFlagsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Remove Gym Buddy' }));
+    expect(within(dialog).getByRole('alert').textContent).toMatch(/every workspace/);
+    await userEvent.type(within(dialog).getByLabelText('Find a workspace by name'), 'glow');
+    await userEvent.click(await within(dialog).findByRole('button', { name: 'Add Glow Salon' }));
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(http.patch).toHaveBeenCalledWith('/admin/feature-flags/f1', { description: 'Rebuilt inbox', enabled: true, rollout: { organizationIds: [salon] } }));
   });
 
   it('switches a flag with the toggle', async () => {

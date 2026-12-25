@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { blankFlag, describeRollout, flagProblem, formFromFlag, parseWorkspaces, toFlagInput } from '../flagForm';
+import { blankFlag, describeRollout, flagProblem, formFromFlag, opensToEveryone, parseWorkspaces, toFlagInput } from '../flagForm';
 
 const ORG = '11111111-1111-4111-8111-111111111111';
 const ORG2 = '22222222-2222-4222-8222-222222222222';
@@ -61,5 +61,18 @@ describe('describeRollout', () => {
     expect(describeRollout({ enabled: true, rollout: { percentage: 20 } })).toBe('20% of workspaces');
     expect(describeRollout({ enabled: true, rollout: { organizationIds: [ORG], percentage: 5 } })).toBe('1 named workspace + 5% of workspaces');
     expect(describeRollout({ enabled: false, rollout: { organizationIds: [ORG, ORG2] } })).toBe('2 named workspaces (switched off)');
+  });
+});
+
+describe('opensToEveryone', () => {
+  const editing = { id: 'f', key: 'k', description: '', enabled: true, rollout: { organizationIds: [ORG] }, createdAt: '', updatedAt: '' };
+
+  it('warns only when the last rule is taken off a flag that stays on', () => {
+    expect(opensToEveryone({ ...formFromFlag(editing), workspaces: '' }, editing)).toBe(true);
+    expect(opensToEveryone(formFromFlag(editing), editing)).toBe(false);
+    expect(opensToEveryone({ ...formFromFlag(editing), workspaces: '', percentage: '10' }, editing)).toBe(false);
+    expect(opensToEveryone({ ...formFromFlag(editing), workspaces: '', enabled: false }, editing)).toBe(false);
+    expect(opensToEveryone({ ...blankFlag(), enabled: true }, null)).toBe(false);
+    expect(opensToEveryone({ ...blankFlag(), enabled: true }, { ...editing, rollout: {} })).toBe(false);
   });
 });

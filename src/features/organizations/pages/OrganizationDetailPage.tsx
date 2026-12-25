@@ -13,11 +13,13 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { OrganizationFormDialog } from '@/features/organizations/components/OrganizationFormDialog';
 import { ActivityTab } from '@/features/organizations/components/tabs/ActivityTab';
 import { AiTab } from '@/features/organizations/components/tabs/AiTab';
+import { BookingsTab } from '@/features/organizations/components/tabs/BookingsTab';
 import { BillingTab } from '@/features/organizations/components/tabs/BillingTab';
 import { ChannelsTab } from '@/features/organizations/components/tabs/ChannelsTab';
 import { FeaturesTab } from '@/features/organizations/components/tabs/FeaturesTab';
 import { OverviewTab } from '@/features/organizations/components/tabs/OverviewTab';
 import { PlanTab } from '@/features/organizations/components/tabs/PlanTab';
+import { ServicesTab } from '@/features/organizations/components/tabs/ServicesTab';
 import { UsageTab } from '@/features/organizations/components/tabs/UsageTab';
 import { WorkspaceTab } from '@/features/organizations/components/tabs/WorkspaceTab';
 import { UsersTab } from '@/features/organizations/components/tabs/UsersTab';
@@ -37,7 +39,7 @@ import type { AiConfiguration } from '@/types/ai';
 import type { EntitlementOverrides, LimitKey, LimitValue } from '@/types/entitlements';
 import { TENANT_STATUSES, type TenantStatus } from '@/types/organization';
 
-const TABS = ['overview', 'workspace', 'users', 'plan', 'features', 'channels', 'ai', 'ai-credits', 'usage', 'billing', 'activity'] as const;
+const TABS = ['overview', 'workspace', 'services', 'bookings', 'users', 'plan', 'features', 'channels', 'ai', 'ai-credits', 'usage', 'billing', 'activity'] as const;
 
 export default function OrganizationDetailPage() {
   const { organizationId = '' } = useParams();
@@ -185,6 +187,8 @@ export default function OrganizationDetailPage() {
         <TabsList>
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="workspace">Workspace</TabsTrigger>
+          <TabsTrigger value="services">Services</TabsTrigger>
+          <TabsTrigger value="bookings">Bookings</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
           <TabsTrigger value="plan">Plan</TabsTrigger>
           <TabsTrigger value="features">Features</TabsTrigger>
@@ -202,6 +206,14 @@ export default function OrganizationDetailPage() {
 
         <TabsContent value="workspace">
           <WorkspaceTab organizationId={organization.id} />
+        </TabsContent>
+
+        <TabsContent value="services">
+          <ServicesTab organizationId={organization.id} />
+        </TabsContent>
+
+        <TabsContent value="bookings">
+          <BookingsTab organizationId={organization.id} canWrite={can('support.write')} />
         </TabsContent>
 
         <TabsContent value="users">

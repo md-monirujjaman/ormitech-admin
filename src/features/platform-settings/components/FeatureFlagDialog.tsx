@@ -6,8 +6,10 @@ import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { apiErrorMessage } from '@/lib/apiError';
-import { blankFlag, flagProblem, formFromFlag, parseWorkspaces, toFlagInput, type FlagForm } from '../flagForm';
+import { usePermissions } from '@/hooks/usePermissions';
+import { blankFlag, flagProblem, formFromFlag, opensToEveryone, parseWorkspaces, toFlagInput, type FlagForm } from '../flagForm';
 import type { FeatureFlag, FeatureFlagInput } from '../types';
+import { WorkspacePicker } from './WorkspacePicker';
 
 export function FeatureFlagDialog({
   open,
@@ -25,6 +27,7 @@ export function FeatureFlagDialog({
   onSubmit: (input: FeatureFlagInput) => void;
 }) {
   const [form, setForm] = useState<FlagForm>(blankFlag());
+  const { can } = usePermissions();
   const isNew = editing === null;
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export function FeatureFlagDialog({
 
   const problem = flagProblem(form, isNew);
   const set = <K extends keyof FlagForm>(key: K, value: FlagForm[K]) => setForm((current) => ({ ...current, [key]: value }));
-  const workspaceCount = parseWorkspaces(form.workspaces).length;
+  const workspaceIds = parseWorkspaces(form.workspaces);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -78,10 +81,17 @@ export function FeatureFlagDialog({
               <p className="text-xs text-muted-foreground">A workspace stays in or out: it is picked by a fixed hash, not at random on each request.</p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="flag-workspaces">Named workspaces ({workspaceCount})</Label>
+              <Label htmlFor="flag-workspaces">Named workspaces ({workspaceIds.length})</Label>
+              {open && can('organizations.read') && <WorkspacePicker ids={workspaceIds} onChange={(ids) => set('workspaces', ids.join('\n'))} />}
               <Textarea id="flag-workspaces" rows={3} className="font-mono text-xs" placeholder="One workspace id per line" value={form.workspaces} onChange={(event) => set('workspaces', event.target.value)} />
             </div>
           </fieldset>
+
+          {opensToEveryone(form, editing) && (
+            <p role="alert" className="rounded-md bg-warning/10 px-3 py-2 text-xs text-foreground">
+              No workspace is named any more, so saving gives this to every workspace. To give it to no one, switch the flag off instead.
+            </p>
+          )}
 
           {(problem && (form.key || !isNew)) || error != null ? (
             <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{error != null ? apiErrorMessage(error, 'The flag could not be saved.') : problem}</p>

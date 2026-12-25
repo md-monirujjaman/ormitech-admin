@@ -53,6 +53,12 @@ export function toFlagInput(form: FlagForm, isNew: boolean): FeatureFlagInput {
   return { ...(isNew ? { key: form.key } : {}), description: form.description.trim(), enabled: form.enabled, rollout };
 }
 
+/** An empty rule list means everyone, so taking the last rule off a flag widens it. True when saving would do that. */
+export function opensToEveryone(form: FlagForm, editing: FeatureFlag | null): boolean {
+  if (!editing || !form.enabled || form.percentage.trim() !== '' || parseWorkspaces(form.workspaces).length > 0) return false;
+  return editing.rollout.percentage !== undefined || (editing.rollout.organizationIds?.length ?? 0) > 0;
+}
+
 /** Who a flag reaches, in words, for the list. */
 export function describeRollout(flag: Pick<FeatureFlag, 'enabled' | 'rollout'>): string {
   const { percentage, organizationIds } = flag.rollout;
