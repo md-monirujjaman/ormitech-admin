@@ -58,6 +58,10 @@
 	handle /assets/* {
 		@found file
 		header @found Cache-Control "public, max-age=31536000, immutable"
+		# A file that is not there yet (a deploy is switching over) must never be remembered: Cloudflare kept such a 404 for hours on
+		# 2026-12-25, and the panel stayed blank until it was purged. Same rule as the customer app.
+		@missing not file
+		header @missing Cache-Control "no-store, max-age=0"
 		file_server {
 			hide .git
 			hide .env*
