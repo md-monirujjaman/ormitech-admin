@@ -17,6 +17,7 @@ export const FEATURE_LABELS: Record<string, string> = {
   analytics: 'Analytics',
   api_access: 'API access',
   custom_branding: 'Custom branding',
+  service_booking: 'Services and bookings',
 };
 
 export const LIMIT_LABELS: Record<string, string> = {
@@ -25,6 +26,10 @@ export const LIMIT_LABELS: Record<string, string> = {
   social_channels: 'Social accounts',
   website_channels: 'Websites',
   workspaces: 'Workspaces',
+  services: 'Services',
+  service_bookings: 'Bookings a month',
+  service_resources: 'Booking resources',
+  service_branches: 'Service branches',
 };
 
 export const featureLabel = (key: string) => FEATURE_LABELS[key] ?? key;

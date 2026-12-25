@@ -20,7 +20,11 @@ export type LimitKey =
   | 'orders'
   | 'agents'
   | 'team_members'
-  | 'connected_channels';
+  | 'connected_channels'
+  | 'services'
+  | 'service_bookings'
+  | 'service_resources'
+  | 'service_branches';
 
 /**
  * A limit is never a bare number, because "0", "unlimited" and "not available at all" are three different
