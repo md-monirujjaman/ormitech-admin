@@ -22,7 +22,7 @@ import type { LimitKey } from '@/types/entitlements';
 import type { Quota } from '@/types/quota';
 
 /** Columns the table shows inline; the drawer shows every quota. */
-const ALL_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels', 'services', 'service_bookings', 'service_resources', 'service_branches'];
+const ALL_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages', 'leads', 'orders', 'agents', 'connected_channels', 'services', 'service_bookings', 'service_resources', 'service_branches', 'fraud_checks'];
 
 const MESSAGE_COLUMNS: LimitKey[] = ['monthly_messages', 'ai_conversations', 'ai_messages'];
 

@@ -18,6 +18,7 @@ const catalog = {
   limits: [
     { key: 'service_resources', name: 'Booking Resources', description: '', unit: '', period: 'total' },
     { key: 'service_bookings', name: 'Service Bookings', description: '', unit: '', period: 'month' },
+    { key: 'fraud_checks', name: 'Daily Fraud Checks', description: 'Numbers.', unit: 'checks', period: 'day' },
   ],
 } as unknown as Catalog;
 
@@ -112,4 +113,16 @@ it('keeps the number typed when the save is refused', async () => {
   await userEvent.type(amount, '5{Enter}');
   await waitFor(() => expect(http.put).toHaveBeenCalledTimes(1));
   await waitFor(() => expect(row('Booking Resources').getByLabelText<HTMLInputElement>('Limit amount').value).toBe('5'));
+});
+
+it('sets how many fraud checks this organization may do in a day', async () => {
+  renderWithClient(<Page />);
+  await waitFor(() => screen.getAllByText('Daily Fraud Checks'));
+  expect(screen.getByText(/Numbers\. · per day/)).toBeTruthy();
+  await choose('Daily Fraud Checks', 'Limited');
+  const amount = row('Daily Fraud Checks').getByLabelText('Limit amount');
+  await userEvent.clear(amount);
+  await userEvent.type(amount, '20');
+  await userEvent.click(row('Daily Fraud Checks').getByRole('button', { name: 'Save the Daily Fraud Checks limit' }));
+  await waitFor(() => expect(stored.limits.fraud_checks).toEqual({ kind: 'limited', value: 20 }));
 });

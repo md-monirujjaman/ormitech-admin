@@ -34,7 +34,10 @@ export interface LimitDefinition {
   name: string;
   description: string;
   unit: string;
-  period: 'month' | 'total';
+  period: 'day' | 'month' | 'total';
 }
+
+/** The words after "per" beside a limit: how often its count starts again. */
+export const limitPeriodLabel = (period: LimitDefinition['period']): string => (period === 'day' ? 'day' : period === 'month' ? 'month' : 'account');
 
 export type ChannelConnectionStatus = 'connected' | 'disconnected' | 'error' | 'not_configured';

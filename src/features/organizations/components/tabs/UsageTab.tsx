@@ -9,6 +9,7 @@ import { LoadingState } from '@/components/ui/LoadingState';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Catalog } from '@/features/catalog/hooks';
 import { computeUsageMetric, formatLimit } from '@/lib/entitlements';
+import { limitPeriodLabel } from '@/types/catalog';
 import type { LimitKey, LimitValue, ResolvedEntitlements, UsageSnapshot } from '@/types/entitlements';
 
 /**
@@ -123,7 +124,7 @@ export function UsageTab({
                     )}
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {definition.description} · per {definition.period === 'month' ? 'month' : 'account'}
+                    {definition.description} · per {limitPeriodLabel(definition.period)}
                   </p>
                 </div>
 
