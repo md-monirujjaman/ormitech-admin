@@ -11,6 +11,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import type { Catalog } from '@/features/catalog/hooks';
 import { planSchema, type PlanFormValues } from '@/features/plans/schemas';
+import { limitPeriodLabel } from '@/types/catalog';
 import type { LimitValue } from '@/types/entitlements';
 import type { Plan, PlanInput } from '@/types/plan';
 import { isMockDataSource } from '@/api/dataSource';
@@ -237,7 +238,7 @@ export function PlanFormDialog({
                       <div className="min-w-0">
                         <p className="text-sm text-foreground">{limit.name}</p>
                         <p className="text-xs text-muted-foreground">
-                          {limit.description} · per {limit.period === 'month' ? 'month' : 'account'}
+                          {limit.description} · per {limitPeriodLabel(limit.period)}
                         </p>
                       </div>
                       <LimitField

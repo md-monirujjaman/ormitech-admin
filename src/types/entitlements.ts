@@ -24,7 +24,8 @@ export type LimitKey =
   | 'services'
   | 'service_bookings'
   | 'service_resources'
-  | 'service_branches';
+  | 'service_branches'
+  | 'fraud_checks';
 
 /**
  * A limit is never a bare number, because "0", "unlimited" and "not available at all" are three different

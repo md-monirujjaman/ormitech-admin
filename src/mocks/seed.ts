@@ -47,6 +47,7 @@ export const LIMIT_CATALOG: LimitDefinition[] = [
   { key: 'agents', name: 'Agents', description: 'Agent seats that can handle conversations.', unit: 'seats', period: 'total' },
   { key: 'team_members', name: 'Team Members', description: 'Total user accounts in the organization.', unit: 'users', period: 'total' },
   { key: 'connected_channels', name: 'Connected Channels', description: 'Channels that can be connected at once.', unit: 'channels', period: 'total' },
+  { key: 'fraud_checks', name: 'Daily Fraud Checks', description: 'Different phone numbers a workspace can check with every courier in a day (Bangladesh time). The same number counts once a day.', unit: 'checks', period: 'day' },
 ];
 
 const ALL_FEATURE_KEYS = FEATURE_CATALOG.map((feature) => feature.key);

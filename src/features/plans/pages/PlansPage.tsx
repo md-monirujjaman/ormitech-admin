@@ -64,7 +64,7 @@ export default function PlansPage() {
             const enabledFeatures = catalog.features.filter((feature) => plan.features[feature.key]);
             const enabledChannels = catalog.channels.filter((channel) => plan.channels[channel.key]);
             const headlineLimits = catalog.limits.filter((limit) =>
-              ['monthly_messages', 'ai_conversations', 'agents', 'connected_channels', 'services', 'service_bookings'].includes(limit.key),
+              ['monthly_messages', 'ai_conversations', 'agents', 'connected_channels', 'services', 'service_bookings', 'fraud_checks'].includes(limit.key),
             );
 
             return (
