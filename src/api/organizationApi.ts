@@ -128,9 +128,8 @@ export const organizationApi = {
           search: params.query?.trim() || undefined,
           status: params.status && params.status !== 'all' ? toApiStatus(params.status) : undefined,
           plan: params.planId && params.planId !== 'all' ? params.planId : undefined,
-          // `userCount` is not a column the API sorts by; it falls back to creation order rather than
-          // silently returning a differently ordered page.
-          sort: params.sort === 'name' ? 'name' : 'createdAt',
+          // The API calls the number of users `memberCount`.
+          sort: params.sort === 'userCount' ? 'memberCount' : (params.sort ?? 'createdAt'),
           order: params.direction ?? 'desc',
           page,
           limit,

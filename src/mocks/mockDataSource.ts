@@ -170,7 +170,7 @@ export const mockDataSource: AdminDataSource = {
       );
     }
     if (status && status !== 'all') items = items.filter((organization) => organization.status === status);
-    if (planId && planId !== 'all') items = items.filter((organization) => organization.planId === planId);
+    if (planId && planId !== 'all') items = items.filter((organization) => organization.planId === planId || store.plans.find((plan) => plan.id === organization.planId)?.slug === planId);
     if (channel && channel !== 'all') items = items.filter((organization) => hasChannel(organization, channel));
 
     items.sort((a, b) => {

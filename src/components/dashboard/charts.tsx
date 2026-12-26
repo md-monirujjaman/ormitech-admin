@@ -15,6 +15,7 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import { planLegend } from './planLegend';
 
 /**
  * Recharts accepts raw CSS custom properties as SVG color values, so these read the same `--primary` /
@@ -96,8 +97,12 @@ export function SubscriptionDistributionChart({ data }: { data: { plan: string; 
   return (
     <ResponsiveContainer width="100%" height={220}>
       <PieChart>
-        <Tooltip contentStyle={tooltipStyle} />
-        <Legend wrapperStyle={{ fontSize: 12, color: 'var(--muted-foreground)' }} />
+        {/* Recharts paints a pie's tooltip line black unless told otherwise, which cannot be read in dark mode. */}
+        <Tooltip contentStyle={tooltipStyle} itemStyle={{ color: 'var(--popover-foreground)' }} />
+        <Legend
+          wrapperStyle={{ fontSize: 12, color: 'var(--muted-foreground)' }}
+          formatter={(plan) => <span className="text-foreground">{planLegend(data, String(plan))}</span>}
+        />
         <Pie data={data} dataKey="count" nameKey="plan" innerRadius={48} outerRadius={78} paddingAngle={2}>
           {data.map((entry, index) => (
             <Cell key={entry.plan} fill={PIE_COLORS[index % PIE_COLORS.length]} stroke="var(--card)" strokeWidth={2} />

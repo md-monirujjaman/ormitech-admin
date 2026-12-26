@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowUpDown, Ban, Building2, CheckCircle2, Eye, MoreHorizontal, Pencil, Plus } from 'lucide-react';
+import { ArrowDown, ArrowUp, ArrowUpDown, Ban, Building2, CheckCircle2, Eye, MoreHorizontal, Pencil, Plus } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -25,6 +25,7 @@ import {
   useUpdateOrganization,
 } from '@/features/organizations/hooks';
 import { useOrganizationEntitlements } from '@/features/organizations/useEntitlements';
+import { planOptions } from '@/features/organizations/planOptions';
 import { usePermissions } from '@/hooks/usePermissions';
 import { findPlan, formatLimit, resolveEntitlements } from '@/lib/entitlements';
 import { ROUTES } from '@/lib/constants';
@@ -79,6 +80,14 @@ export default function OrganizationsPage() {
     }
     setPage(1);
   }
+
+  type SortKey = NonNullable<OrganizationListParams['sort']>;
+  const ariaSort = (key: SortKey) => (sort !== key ? 'none' : direction === 'asc' ? 'ascending' : 'descending');
+  const sortIcon = (key: SortKey) => {
+    if (sort !== key) return <ArrowUpDown className="size-3 opacity-50" aria-hidden />;
+    const Arrow = direction === 'asc' ? ArrowUp : ArrowDown;
+    return <Arrow className="size-3.5 text-primary" aria-hidden />;
+  };
 
   function handleCreate(values: OrganizationFormValues) {
     createOrganization.mutate(values, { onSuccess: () => setCreateOpen(false) });
@@ -140,9 +149,9 @@ export default function OrganizationsPage() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All plans</SelectItem>
-              {plans.map((plan) => (
-                <SelectItem key={plan.id} value={plan.id}>
-                  {plan.name}
+              {planOptions(plans).map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -188,27 +197,27 @@ export default function OrganizationsPage() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead>
+                  <TableHead aria-sort={ariaSort('name')}>
                     <button type="button" className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort('name')}>
                       Organization
-                      <ArrowUpDown className="size-3" aria-hidden />
+                      {sortIcon('name')}
                     </button>
                   </TableHead>
                   <TableHead>Owner</TableHead>
                   <TableHead>Plan</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Channels</TableHead>
-                  <TableHead>
+                  <TableHead aria-sort={ariaSort('userCount')}>
                     <button type="button" className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort('userCount')}>
                       Users
-                      <ArrowUpDown className="size-3" aria-hidden />
+                      {sortIcon('userCount')}
                     </button>
                   </TableHead>
                   <TableHead>Usage</TableHead>
-                  <TableHead>
+                  <TableHead aria-sort={ariaSort('createdAt')}>
                     <button type="button" className="flex items-center gap-1 hover:text-foreground" onClick={() => toggleSort('createdAt')}>
                       Created
-                      <ArrowUpDown className="size-3" aria-hidden />
+                      {sortIcon('createdAt')}
                     </button>
                   </TableHead>
                   <TableHead className="w-10 text-right">Actions</TableHead>
