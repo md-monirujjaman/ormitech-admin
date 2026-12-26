@@ -1,0 +1,26 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { axiosClient } from './axiosClient';
+import { organizationApi } from './organizationApi';
+
+const row = {
+  id: 'o1', name: 'Busy Shop', slug: 'busy-shop', email: null, phone: null, status: 'active', plan: 'starter',
+  memberCount: 1, aiEnabled: true, handoverEnabled: true, createdAt: '2026-12-01T00:00:00.000Z',
+};
+const answer = (items: unknown[]) =>
+  vi.spyOn(axiosClient, 'get').mockResolvedValue({
+    data: { success: true, data: { items, meta: { page: 1, limit: 20, total: items.length, totalPages: 1 } } },
+  });
+
+describe('organizationApi.list', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('keeps the messages used that the API sends', async () => {
+    answer([{ ...row, usageSummary: { monthlyMessagesUsed: 1758 } }]);
+    expect((await organizationApi.list({})).items[0]!.usageSummary).toEqual({ monthlyMessagesUsed: 1758 });
+  });
+
+  it('still reads an answer without it', async () => {
+    answer([row]);
+    expect((await organizationApi.list({})).items[0]).toMatchObject({ id: 'o1', userCount: 1 });
+  });
+});

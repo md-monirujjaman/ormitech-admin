@@ -34,6 +34,7 @@ interface ApiOrganizationListItem {
   memberCount: number;
   aiEnabled: boolean;
   handoverEnabled: boolean;
+  usageSummary?: { monthlyMessagesUsed: number };
   createdAt: string;
 }
 
@@ -91,6 +92,7 @@ function fromApi(row: ApiOrganizationListItem | ApiOrganizationDetail, owner?: A
     createdAt: row.createdAt,
     lastActivityAt: null,
     userCount: memberCount,
+    ...(row.usageSummary && { usageSummary: row.usageSummary }),
     // Empty rather than invented: these are not part of the admin organization endpoints, and a default that
     // looked like data would be read as the customer's actual configuration.
     overrides: { features: {}, channels: {}, limits: {} },
