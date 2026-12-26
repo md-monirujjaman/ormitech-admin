@@ -168,7 +168,7 @@ export default function SubscriptionsPage() {
                       {subscription.billingInterval === 'monthly' ? 'Monthly' : 'Yearly'}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-foreground">
-                      {subscription.price === 0 ? 'Custom' : formatCurrency(subscription.price, subscription.currency)}
+                      {subscription.price === 0 && plans.find((plan) => plan.id === subscription.planId)?.custom ? 'Custom' : formatCurrency(subscription.price, subscription.currency)}
                     </TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatBillingDate(subscription.startedAt)}</TableCell>
                     <TableCell className="whitespace-nowrap text-sm text-muted-foreground">{formatBillingDate(subscription.renewalAt)}</TableCell>

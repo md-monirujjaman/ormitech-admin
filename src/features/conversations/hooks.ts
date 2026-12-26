@@ -3,6 +3,16 @@ import { crmApi } from '@/api/crmApi';
 import { queryKeys } from '@/lib/queryKeys';
 import type { AdminConversationListParams } from '@/types/crm';
 
+/** Conversations of every organization, newest first, each naming its own. */
+export function useAllConversations(params: AdminConversationListParams, enabled: boolean) {
+  return useQuery({
+    queryKey: queryKeys.conversations.list('all', params),
+    queryFn: () => crmApi.listAllConversations(params),
+    enabled,
+    placeholderData: keepPreviousData,
+  });
+}
+
 export function useConversations(organizationId: string | undefined, params: AdminConversationListParams) {
   return useQuery({
     queryKey: queryKeys.conversations.list(organizationId ?? '', params),

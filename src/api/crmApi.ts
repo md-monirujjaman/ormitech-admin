@@ -34,6 +34,9 @@ export const crmApi = {
   listConversations: (organizationId: string, params: AdminConversationListParams) =>
     unwrap<AdminPage<AdminConversation>>(axiosClient.get(`/admin/organizations/${organizationId}/conversations`, { params })),
 
+  listAllConversations: (params: AdminConversationListParams) =>
+    unwrap<AdminPage<AdminConversation>>(axiosClient.get('/admin/conversations', { params })),
+
   getConversation: (organizationId: string, conversationId: string) =>
     unwrap<AdminConversation>(axiosClient.get(`/admin/organizations/${organizationId}/conversations/${conversationId}`)),
 

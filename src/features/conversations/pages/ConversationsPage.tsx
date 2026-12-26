@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { MessagesSquare, Search } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -15,9 +15,10 @@ import { useOrganizations } from '@/features/organizations/hooks';
 import { apiErrorMessage } from '@/lib/apiError';
 import { ROUTES } from '@/lib/constants';
 import { CHANNEL_TYPES, CONVERSATION_STATUSES } from '@/types/crm';
-import { useConversations } from '../hooks';
+import { useAllConversations, useConversations } from '../hooks';
 
 const PAGE_SIZE = 20;
+const ALL = 'all';
 
 const STATUS_VARIANT: Record<string, 'default' | 'secondary' | 'success' | 'warning'> = {
   open: 'default',
@@ -40,29 +41,26 @@ const formatDateTime = (value: string | null) =>
  */
 export default function ConversationsPage() {
   const navigate = useNavigate();
-  const [organizationId, setOrganizationId] = useState<string>('');
+  const [organizationId, setOrganizationId] = useState<string>(ALL);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('all');
   const [channel, setChannel] = useState('all');
   const [page, setPage] = useState(1);
 
   const organizationsQuery = useOrganizations({ page: 1, pageSize: 100 });
-  // Memoised so the effect below depends on one stable array rather than a new one every render.
   const organizations = useMemo(() => organizationsQuery.data?.items ?? [], [organizationsQuery.data]);
 
-  // Opens on the first organization rather than on an empty screen that looks broken.
-  useEffect(() => {
-    const first = organizations[0];
-    if (!organizationId && first) setOrganizationId(first.id);
-  }, [organizationId, organizations]);
-
-  const conversationsQuery = useConversations(organizationId || undefined, {
+  const everyOrganization = organizationId === ALL;
+  const params = {
     search: search.trim() || undefined,
     status: status === 'all' ? undefined : status,
     channel: channel === 'all' ? undefined : channel,
     page,
     limit: PAGE_SIZE,
-  });
+  };
+  const oneQuery = useConversations(everyOrganization ? undefined : organizationId, params);
+  const allQuery = useAllConversations(params, everyOrganization);
+  const conversationsQuery = everyOrganization ? allQuery : oneQuery;
 
   const data = conversationsQuery.data;
   const conversations = data?.items ?? [];
@@ -86,6 +84,7 @@ export default function ConversationsPage() {
             <SelectValue placeholder="Choose an organization" />
           </SelectTrigger>
           <SelectContent>
+            <SelectItem value={ALL}>All organizations</SelectItem>
             {organizations.map((organization) => (
               <SelectItem key={organization.id} value={organization.id}>
                 {organization.name}
@@ -158,6 +157,7 @@ export default function ConversationsPage() {
             <TableHeader>
               <TableRow>
                 <TableHead>Customer</TableHead>
+                {everyOrganization && <TableHead>Organization</TableHead>}
                 <TableHead>Channel</TableHead>
                 <TableHead>Status</TableHead>
                 <TableHead>Mode</TableHead>
@@ -170,7 +170,7 @@ export default function ConversationsPage() {
                 <TableRow
                   key={conversation.id}
                   className="cursor-pointer"
-                  onClick={() => navigate(`${ROUTES.conversations}/${organizationId}/${conversation.id}`)}
+                  onClick={() => navigate(`${ROUTES.conversations}/${conversation.organizationId}/${conversation.id}`)}
                 >
                   <TableCell>
                     <div className="min-w-0">
@@ -178,6 +178,7 @@ export default function ConversationsPage() {
                       <p className="truncate text-xs text-muted-foreground">{conversation.customerEmail ?? '—'}</p>
                     </div>
                   </TableCell>
+                  {everyOrganization && <TableCell className="text-sm text-muted-foreground">{conversation.organizationName}</TableCell>}
                   <TableCell className="text-sm text-muted-foreground">
                     {conversation.channelName ?? conversation.channel}
                   </TableCell>

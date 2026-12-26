@@ -11,6 +11,7 @@ import { FilterBar } from '../components/FilterBar';
 import { LimitsTab } from '../components/LimitsTab';
 import { OperationsTab } from '../components/OperationsTab';
 import { PlansTab } from '../components/PlansTab';
+import { RulesInForce } from '../components/RulesInForce';
 import { SettingsTab } from '../components/SettingsTab';
 import { blankDraft, periodToFilters, type FilterDraft } from '../period';
 import type { Filters } from '../types';
@@ -65,10 +66,12 @@ export default function CreditSystemPage() {
     <div className="space-y-6">
       <PageHeader
         title="Credit system"
-        description="Each user’s credit wallet and plan, what the AI cost, and the rules behind it. Credit mode is off unless you change it on the Settings tab. Every change is recorded in the audit log."
+        description="Each user’s credit wallet and plan, what the AI cost, and the rules behind it. Every change is recorded in the audit log."
         showMockNotice={false}
         actions={<Coins className="size-5 text-muted-foreground" aria-hidden />}
       />
+
+      <RulesInForce />
 
       <Tabs value={tab} onValueChange={change}>
         <TabsList>

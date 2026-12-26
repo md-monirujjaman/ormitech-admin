@@ -25,8 +25,12 @@ describe('organizationApi.list', () => {
     expect(get.mock.calls[0]![1]!.params).toMatchObject({ plan: 'starter', sort: 'memberCount', order: 'asc' });
     await organizationApi.list({ planId: 'all', status: 'TRIAL', sort: 'name' });
     expect(get.mock.calls[1]![1]!.params).toMatchObject({ plan: undefined, status: 'trial', sort: 'name', order: 'desc' });
+    await organizationApi.list({ channel: 'gmail' });
+    expect(get.mock.calls[2]![1]!.params).toMatchObject({ channel: 'gmail' });
+    await organizationApi.list({ channel: 'all' });
+    expect(get.mock.calls[3]![1]!.params).toMatchObject({ channel: undefined });
     await organizationApi.list({});
-    expect(get.mock.calls[2]![1]!.params).toMatchObject({ sort: 'createdAt', order: 'desc' });
+    expect(get.mock.calls[4]![1]!.params).toMatchObject({ sort: 'createdAt', order: 'desc' });
   });
 
   it('still reads an answer without it', async () => {
