@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { LimitField } from '@/components/shared/LimitField';
 import { UsageBar } from '@/components/shared/UsageBar';
@@ -9,6 +10,44 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { Catalog } from '@/features/catalog/hooks';
 import { computeUsageMetric, formatLimit } from '@/lib/entitlements';
 import type { LimitKey, LimitValue, ResolvedEntitlements, UsageSnapshot } from '@/types/entitlements';
+
+/**
+ * A number takes effect only when it is saved: "Limited" alone would store a zero, which stops the workspace, and
+ * every digit typed on the way to 100 would be stored too. Disabled and Unlimited need no number, so they are saved at once.
+ */
+function LimitEditor({ name, value, disabled, onSave }: { name: string; value: LimitValue; disabled: boolean; onSave: (next: LimitValue) => void }) {
+  const [draft, setDraft] = useState<Extract<LimitValue, { kind: 'limited' }> | null>(null);
+  const shown = draft ?? value;
+  const changed = draft !== null && !(value.kind === 'limited' && value.value === draft.value);
+
+  return (
+    <form
+      className="flex items-center gap-2"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (draft && changed && !disabled) onSave(draft);
+      }}
+    >
+      <LimitField
+        value={shown}
+        disabled={disabled}
+        onChange={(next) => {
+          if (next.kind === 'limited') {
+            setDraft(shown.kind === 'limited' ? next : { kind: 'limited', value: value.kind === 'limited' ? value.value : 1 });
+            return;
+          }
+          setDraft(null);
+          if (next.kind !== value.kind) onSave(next);
+        }}
+      />
+      {changed && (
+        <Button type="submit" size="sm" disabled={disabled} aria-label={`Save the ${name} limit`}>
+          Save
+        </Button>
+      )}
+    </form>
+  );
+}
 
 /** Usage against resolved limits, plus the per-organization limit overrides that produce those limits. */
 export function UsageTab({
@@ -105,10 +144,13 @@ export function UsageTab({
                       <TooltipContent>Reset to plan default</TooltipContent>
                     </Tooltip>
                   )}
-                  <LimitField
+                  {/* A new stored value starts the editor afresh; a refused save keeps the number typed. */}
+                  <LimitEditor
+                    key={JSON.stringify(state.limit)}
+                    name={definition.name}
                     value={state.limit}
                     disabled={!canWrite || isPending}
-                    onChange={(next) => onLimitChange(definition.key, next)}
+                    onSave={(next) => onLimitChange(definition.key, next)}
                   />
                 </div>
               </div>

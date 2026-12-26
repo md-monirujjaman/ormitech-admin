@@ -106,7 +106,9 @@ export function useUpdateOverrides(id: string) {
   return useMutation({
     mutationFn: ({ overrides }: { overrides: EntitlementOverrides; changed?: { kind: 'feature' | 'channel' | 'limit'; key: string; enabled?: boolean } }) =>
       dataSource.updateOverrides(id, overrides),
-    onSuccess: (_organization, variables) => {
+    onSuccess: (organization, variables) => {
+      // At once, not after the refetch: the next change is built on the overrides shown here.
+      queryClient.setQueryData(queryKeys.organizations.detail(id), organization);
       const changed = variables.changed;
       const action = !changed
         ? AUDIT_ACTIONS.limitsUpdated
