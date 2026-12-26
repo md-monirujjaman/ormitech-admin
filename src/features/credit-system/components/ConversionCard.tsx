@@ -97,7 +97,7 @@ export function ConversionCard({ canWrite, onDirtyChange }: { canWrite: boolean;
       <CardHeader>
         <CardTitle>Credit conversion</CardTitle>
         <CardDescription>
-          How a provider cost becomes credits on the estimate path: credits = cost × rate × (1 + markup ÷ 100). The rate is credits per one unit of the cost currency <strong>before</strong> markup; the markup is added once, on top. A mode other than off cannot be switched on until all three are saved. Changes apply within about 15 seconds, with no deploy.
+          How a provider cost becomes credits on the estimate path: credits = cost × rate × (1 + markup ÷ 100). The rate is credits per one unit of the cost currency <strong>before</strong> markup; the markup is added once, on top. A mode other than off cannot be switched on until all three are saved. This is only the estimate in the request list: customers are charged with their plan’s markup from the Budgets tab. Changes apply within about 15 seconds, with no deploy.
         </CardDescription>
         <div className="flex flex-wrap items-center gap-2">
           <Badge variant={settings.legacyConversion.decided ? 'success' : 'warning'}>{settings.legacyConversion.decided ? 'Set' : 'Not set'}</Badge>

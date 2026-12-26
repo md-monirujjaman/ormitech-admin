@@ -13,7 +13,7 @@ import type { Organization, OrganizationInput, OrganizationListParams, TenantSta
  *
  * What does exist is the list, the detail and the status change, and the search and paging the list takes:
  *
- *   GET /admin/organizations?search&status&plan&sort&order&page&limit
+ *   GET /admin/organizations?search&status&plan&channel&sort&order&page&limit
  *     -> { items: [...], meta: { page, limit, total, totalPages } }
  *
  * The API's organization is narrower than this app's `Organization`, which was shaped around the fixtures:
@@ -130,6 +130,7 @@ export const organizationApi = {
           search: params.query?.trim() || undefined,
           status: params.status && params.status !== 'all' ? toApiStatus(params.status) : undefined,
           plan: params.planId && params.planId !== 'all' ? params.planId : undefined,
+          channel: params.channel && params.channel !== 'all' ? params.channel : undefined,
           // The API calls the number of users `memberCount`.
           sort: params.sort === 'userCount' ? 'memberCount' : (params.sort ?? 'createdAt'),
           order: params.direction ?? 'desc',

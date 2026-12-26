@@ -7,6 +7,9 @@ import { NAV_SECTIONS, findNavMeta } from '@/lib/navigation';
 import { ROUTES } from '@/lib/constants';
 import { ROLE_DEFINITIONS } from '@/lib/permissions';
 import CreditSystemPage from '../pages/CreditSystemPage';
+import { MODE_LABEL } from '@/features/ai-credits/format';
+import { markupInWords } from '../components/RulesInForce';
+import type { PlanBudget } from '../types';
 import CreditUsagePage from '../pages/CreditUsagePage';
 import { dashboard, limitsList, pilotRow, settings } from './fixtures';
 
@@ -32,6 +35,15 @@ function serve() {
   });
 }
 
+describe('the markup in words', () => {
+  const plan = (name: string, markupPercent: string | null, status = 'active') => ({ slug: name.toLowerCase(), name, status, markupPercent }) as PlanBudget;
+  it('says one number when the plans agree, and names a plan without one', () => {
+    expect(markupInWords([plan('Free', '20.0000'), plan('Starter', '20')])).toBe('20% on every plan');
+    expect(markupInWords([plan('Free', '20'), plan('Enterprise', null)])).toBe('20% on the plans that have one; not set: Enterprise');
+    expect(markupInWords([plan('Free', '0'), plan('Starter', '20'), plan('Old', '5', 'archived')])).toBe('Free 0%, Starter 20%');
+  });
+});
+
 describe('the credit system page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -40,11 +52,13 @@ describe('the credit system page', () => {
     serve();
   });
 
-  it('opens on the accounts, with the five areas as tabs and the credit mode said to be off unless changed', async () => {
+  it('opens on the accounts, with the five areas as tabs and the saved mode and charged markup on top', async () => {
     renderWithClient(<CreditSystemPage />);
     expect(screen.getByRole('tab', { name: 'Accounts' }).getAttribute('data-state')).toBe('active');
     for (const name of ['Ledger', 'Budgets', 'Limits', 'Settings']) expect(screen.getByRole('tab', { name: name })).toBeTruthy();
-    expect(screen.getByText(/Credit mode is off unless you change it/)).toBeTruthy();
+    expect(await screen.findByText(MODE_LABEL[settings().mode.platform])).toBeTruthy();
+    expect(await screen.findByText('not set on any plan')).toBeTruthy();
+    expect(screen.queryByText(/Credit mode is off unless/)).toBeNull();
     expect(await screen.findByText('No user matches.')).toBeTruthy();
     expect(screen.queryByRole('tab', { name: 'Dashboard' })).toBeNull();
   });

@@ -82,7 +82,7 @@ export default function BillingOverviewPage() {
         <Card>
           <CardHeader>
             <CardTitle>Plan distribution</CardTitle>
-            <CardDescription>Subscriptions per plan.</CardDescription>
+            <CardDescription>Organizations by the plan they are on.</CardDescription>
           </CardHeader>
           <CardContent>
             {chartsQuery.isLoading ? <Skeleton className="h-56 w-full" /> : <PlanDistributionChart data={charts?.planDistribution ?? []} />}

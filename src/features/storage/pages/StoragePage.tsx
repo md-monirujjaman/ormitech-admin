@@ -20,7 +20,9 @@ import {
   useStoragePolicy,
   useStorageRecentFiles,
 } from '@/features/storage/hooks';
+import { usePlans } from '@/features/plans/hooks';
 import { ROUTES } from '@/lib/constants';
+import { findPlan } from '@/lib/entitlements';
 import { cn } from '@/lib/utils';
 import type { StorageLimit } from '@/types/storage';
 
@@ -201,6 +203,7 @@ function OrganizationsTab() {
   const [search, setSearch] = useState('');
   const [nearLimit, setNearLimit] = useState(false);
   const [page, setPage] = useState(1);
+  const plansQuery = usePlans();
   const query = useStorageOrganizations({ search: search.trim() || undefined, nearLimit, page, limit: PAGE_SIZE });
 
   return (
@@ -251,7 +254,7 @@ function OrganizationsTab() {
               {query.data.items.map((row) => (
                 <TableRow key={row.organizationId}>
                   <TableCell className="font-medium text-foreground">{row.organizationName}</TableCell>
-                  <TableCell className="text-sm text-muted-foreground">{row.plan}</TableCell>
+                  <TableCell className="text-sm text-muted-foreground">{findPlan(plansQuery.data ?? [], row.plan)?.name ?? row.plan}</TableCell>
                   <TableCell className="min-w-44">
                     <div className="space-y-1">
                       <p className="text-sm text-foreground">

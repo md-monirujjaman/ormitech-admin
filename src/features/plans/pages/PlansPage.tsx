@@ -64,7 +64,7 @@ export default function PlansPage() {
             const enabledFeatures = catalog.features.filter((feature) => plan.features[feature.key]);
             const enabledChannels = catalog.channels.filter((channel) => plan.channels[channel.key]);
             const headlineLimits = catalog.limits.filter((limit) =>
-              ['monthly_messages', 'ai_conversations', 'agents', 'connected_channels'].includes(limit.key),
+              ['monthly_messages', 'ai_conversations', 'agents', 'connected_channels', 'services', 'service_bookings'].includes(limit.key),
             );
 
             return (
@@ -83,7 +83,7 @@ export default function PlansPage() {
                 <CardContent className="flex flex-1 flex-col gap-4">
                   <div className="flex items-baseline gap-1">
                     <span className="text-2xl font-semibold tracking-tight text-foreground">
-                      {plan.price === 0 ? 'Custom' : `${plan.currency} ${plan.price.toLocaleString()}`}
+                      {plan.price > 0 ? `${plan.currency} ${plan.price.toLocaleString()}` : plan.custom ? 'Custom' : plan.currency === 'USD' ? '$0' : `${plan.currency} 0`}
                     </span>
                     {plan.price > 0 && <span className="text-sm text-muted-foreground">/ {plan.billingInterval === 'monthly' ? 'mo' : 'yr'}</span>}
                   </div>

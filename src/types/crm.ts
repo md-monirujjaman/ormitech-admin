@@ -72,6 +72,8 @@ export const CHANNEL_TYPES = ['facebook', 'instagram', 'whatsapp', 'website'] as
 
 export interface AdminConversation {
   id: string;
+  organizationId: string;
+  organizationName: string;
   customerId: string;
   customerName: string | null;
   customerEmail: string | null;
