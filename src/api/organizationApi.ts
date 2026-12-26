@@ -1,7 +1,7 @@
 import { aiApi } from './aiApi';
 import { axiosClient } from './axiosClient';
 import type { Paginated } from '@/types/api';
-import { DISABLED } from '@/types/entitlements';
+import { DISABLED, type EntitlementOverrides } from '@/types/entitlements';
 import type { Organization, OrganizationInput, OrganizationListParams, TenantStatus } from '@/types/organization';
 
 /**
@@ -17,9 +17,8 @@ import type { Organization, OrganizationInput, OrganizationListParams, TenantSta
  *     -> { items: [...], meta: { page, limit, total, totalPages } }
  *
  * The API's organization is narrower than this app's `Organization`, which was shaped around the fixtures:
- * entitlement overrides, AI configuration and channel connections are not part of these endpoints, so
- * `fromApi` leaves them empty rather than guessing. The screens that read them are the ones still on the
- * fixture data source.
+ * AI configuration and channel connections are not part of these endpoints, so `fromApi` leaves them empty
+ * rather than guessing. Entitlement overrides come with one organization's detail, not with the list.
  */
 const unwrap = <T>(promise: Promise<{ data: { data: T } }>) => promise.then((response) => response.data.data);
 
@@ -54,6 +53,8 @@ interface ApiOrganizationDetail extends Omit<ApiOrganizationListItem, 'memberCou
   timezone: string;
   updatedAt: string;
   members: ApiOrganizationMember[];
+  /** Missing from an API older than this panel. */
+  overrides?: EntitlementOverrides;
 }
 
 interface ApiPage<T> {
@@ -93,9 +94,10 @@ function fromApi(row: ApiOrganizationListItem | ApiOrganizationDetail, owner?: A
     lastActivityAt: null,
     userCount: memberCount,
     ...(row.usageSummary && { usageSummary: row.usageSummary }),
+    // Saving sends the whole set back, so an override missing here would be withdrawn by the next change.
+    overrides: ('overrides' in row && row.overrides) || { features: {}, channels: {}, limits: {} },
     // Empty rather than invented: these are not part of the admin organization endpoints, and a default that
     // looked like data would be read as the customer's actual configuration.
-    overrides: { features: {}, channels: {}, limits: {} },
     ai: {
       aiEnabled: 'aiEnabled' in row ? row.aiEnabled : false,
       aiBotEnabled: 'aiEnabled' in row ? row.aiEnabled : false,

@@ -34,3 +34,23 @@ describe('organizationApi.list', () => {
     expect((await organizationApi.list({})).items[0]).toMatchObject({ id: 'o1', userCount: 1 });
   });
 });
+
+describe('organizationApi.get', () => {
+  afterEach(() => vi.restoreAllMocks());
+  const detail = (more = {}) =>
+    vi.spyOn(axiosClient, 'get').mockImplementation(async (url) => {
+      if (String(url).endsWith('/ai')) throw new Error('no AI settings');
+      return { data: { success: true, data: { ...row, members: [], ...more } } };
+    });
+
+  it('keeps the overrides the API sends, so the next change does not withdraw them', async () => {
+    const overrides = { features: { api_access: false }, channels: {}, limits: { service_resources: { kind: 'limited', value: 0 } } };
+    detail({ overrides });
+    expect((await organizationApi.get('o1')).overrides).toEqual(overrides);
+  });
+
+  it('still reads an older API that sends none', async () => {
+    detail();
+    expect((await organizationApi.get('o1')).overrides).toEqual({ features: {}, channels: {}, limits: {} });
+  });
+});
