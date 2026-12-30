@@ -138,7 +138,7 @@ describe('the consolidated sidebar', () => {
   it('still leads every role to exactly the pages it could reach before', () => {
     expect(BEFORE).toHaveLength(63);
     const pages = NAV_SECTIONS.flatMap((section) => section.items).flatMap(navDestinations);
-    const added = ['/ai/routing', '/ai/instructions', '/usage-costs/messages', '/usage-costs/credits', '/messaging/delivery', '/observability/channel-health', '/admin-users/sessions'];
+    const added = ['/billing/new-purchases', '/billing/renewals', '/ai/routing', '/ai/instructions', '/usage-costs/messages', '/usage-costs/credits', '/messaging/delivery', '/observability/channel-health', '/admin-users/sessions'];
     for (const role of ROLE_DEFINITIONS) {
       const may = (permission?: Permission) => !permission || role.permissions.includes(permission);
       const before = BEFORE.filter(([label, , , permission]) => label !== 'Two-Factor Authentication' && may(permission)).map(([, , path]) => path);
