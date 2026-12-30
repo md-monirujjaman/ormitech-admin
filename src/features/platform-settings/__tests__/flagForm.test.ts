@@ -56,11 +56,11 @@ describe('parseWorkspaces', () => {
 
 describe('describeRollout', () => {
   it('says who a flag reaches', () => {
-    expect(describeRollout({ enabled: true, rollout: {} })).toBe('Everyone');
-    expect(describeRollout({ enabled: false, rollout: {} })).toBe('No one (switched off)');
-    expect(describeRollout({ enabled: true, rollout: { percentage: 20 } })).toBe('20% of workspaces');
-    expect(describeRollout({ enabled: true, rollout: { organizationIds: [ORG], percentage: 5 } })).toBe('1 named workspace + 5% of workspaces');
-    expect(describeRollout({ enabled: false, rollout: { organizationIds: [ORG, ORG2] } })).toBe('2 named workspaces (switched off)');
+    expect(describeRollout({ key: 'k', enabled: true, rollout: {} })).toBe('Everyone');
+    expect(describeRollout({ key: 'k', enabled: false, rollout: {} })).toBe('No one (switched off)');
+    expect(describeRollout({ key: 'k', enabled: true, rollout: { percentage: 20 } })).toBe('20% of workspaces');
+    expect(describeRollout({ key: 'k', enabled: true, rollout: { organizationIds: [ORG], percentage: 5 } })).toBe('1 named workspace + 5% of workspaces');
+    expect(describeRollout({ key: 'k', enabled: false, rollout: { organizationIds: [ORG, ORG2] } })).toBe('2 named workspaces (switched off)');
   });
 });
 
@@ -74,5 +74,28 @@ describe('opensToEveryone', () => {
     expect(opensToEveryone({ ...formFromFlag(editing), workspaces: '', enabled: false }, editing)).toBe(false);
     expect(opensToEveryone({ ...blankFlag(), enabled: true }, null)).toBe(false);
     expect(opensToEveryone({ ...blankFlag(), enabled: true }, { ...editing, rollout: {} })).toBe(false);
+  });
+});
+
+describe('a flag that only applies to named workspaces', () => {
+  const key = 'posts-publish';
+  const flag = { id: 'p', key, description: '', enabled: true, rollout: { organizationIds: [ORG] }, createdAt: '', updatedAt: '' };
+
+  it('reads as no one without a named workspace, whatever percentage is stored', () => {
+    expect(describeRollout({ key, enabled: true, rollout: {} })).toBe('No one (no workspace named)');
+    expect(describeRollout({ key, enabled: true, rollout: { percentage: 100 } })).toBe('No one (no workspace named)');
+    expect(describeRollout({ key, enabled: false, rollout: {} })).toBe('No one (switched off)');
+    expect(describeRollout({ key, enabled: true, rollout: { organizationIds: [ORG], percentage: 50 } })).toBe('1 named workspace');
+  });
+
+  it('never warns that saving opens it to everyone', () => {
+    expect(opensToEveryone({ ...formFromFlag(flag), workspaces: '' }, flag)).toBe(false);
+  });
+
+  it('neither checks nor sends a percentage', () => {
+    const form = { ...formFromFlag(flag), percentage: 'ten' };
+    expect(flagProblem(form, false)).toBeNull();
+    expect(toFlagInput(form, false).rollout).toEqual({ organizationIds: [ORG] });
+    expect(toFlagInput({ ...form, workspaces: '', percentage: '100' }, false).rollout).toEqual({});
   });
 });
