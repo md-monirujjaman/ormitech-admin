@@ -100,6 +100,8 @@ export const NAV_SECTIONS: NavSection[] = [
         icon: CreditCard,
         tabs: [
           { label: 'Overview', href: ROUTES.billing, permission: 'billing.read' },
+          { label: 'New Purchases', href: ROUTES.newPurchases, permission: 'billing.read' },
+          { label: 'Renewals', href: ROUTES.renewals, permission: 'billing.read' },
           { label: 'Subscriptions', href: ROUTES.subscriptions, permission: 'subscriptions.read' },
           { label: 'Payments', href: ROUTES.payments, permission: 'payments.read' },
           { label: 'Refunds', href: ROUTES.refunds, permission: 'payments.write' },

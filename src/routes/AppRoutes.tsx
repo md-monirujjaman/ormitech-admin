@@ -84,6 +84,7 @@ const LoginHistoryPage = lazy(() => import('@/features/login-history/pages/Login
 const ApiMonitoringPage = lazy(() => import('@/features/api-monitoring/pages/ApiMonitoringPage'));
 const WebhookMonitoringPage = lazy(() => import('@/features/webhook-monitoring/pages/WebhookMonitoringPage'));
 const TaxCurrencyPage = lazy(() => import('@/features/tax-currency/pages/TaxCurrencyPage'));
+const PlanPurchasesPage = lazy(() => import('@/features/plan-purchases/pages/PlanPurchasesPage'));
 const RefundsPage = lazy(() => import('@/features/refunds/pages/RefundsPage'));
 const EmailTemplatePage = lazy(() => import('@/features/email/pages/EmailTemplatePage'));
 
@@ -138,6 +139,8 @@ const IMPLEMENTED_ROUTES = new Set<string>([
   ROUTES.apiMonitoring,
   ROUTES.webhookMonitoring,
   ROUTES.taxCurrency,
+  ROUTES.newPurchases,
+  ROUTES.renewals,
   ROUTES.refunds,
   ROUTES.analytics,
   ROUTES.applicationLogs,
@@ -942,6 +945,28 @@ export function AppRoutes() {
               <AdminRoute permission="settings.read">
                 <Lazy label="Loading tax and currency…">
                   <TaxCurrencyPage />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.newPurchases}
+            element={
+              <AdminRoute permission="billing.read">
+                <Lazy label="Loading payments…">
+                  <PlanPurchasesPage key="new" list="new" />
+                </Lazy>
+              </AdminRoute>
+            }
+          />
+
+          <Route
+            path={ROUTES.renewals}
+            element={
+              <AdminRoute permission="billing.read">
+                <Lazy label="Loading payments…">
+                  <PlanPurchasesPage key="renew" list="renew" />
                 </Lazy>
               </AdminRoute>
             }
