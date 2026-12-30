@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { apiErrorMessage } from '@/lib/apiError';
 import { usePermissions } from '@/hooks/usePermissions';
-import { blankFlag, flagProblem, formFromFlag, opensToEveryone, parseWorkspaces, toFlagInput, type FlagForm } from '../flagForm';
+import { blankFlag, flagProblem, formFromFlag, namedWorkspacesOnly, opensToEveryone, parseWorkspaces, toFlagInput, type FlagForm } from '../flagForm';
 import type { FeatureFlag, FeatureFlagInput } from '../types';
 import { WorkspacePicker } from './WorkspacePicker';
 
@@ -37,6 +37,7 @@ export function FeatureFlagDialog({
   const problem = flagProblem(form, isNew);
   const set = <K extends keyof FlagForm>(key: K, value: FlagForm[K]) => setForm((current) => ({ ...current, [key]: value }));
   const workspaceIds = parseWorkspaces(form.workspaces);
+  const namedOnly = namedWorkspacesOnly(form.key);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -74,12 +75,18 @@ export function FeatureFlagDialog({
 
           <fieldset className="space-y-3 rounded-lg border border-border p-3">
             <legend className="px-1 text-xs font-medium text-muted-foreground">Who it applies to when on</legend>
-            <p className="text-xs text-muted-foreground">Leave both empty for everyone. With both, a workspace is in if it is named or falls in the percentage.</p>
-            <div className="space-y-1.5">
-              <Label htmlFor="flag-percentage">Share of workspaces (%)</Label>
-              <Input id="flag-percentage" inputMode="numeric" className="w-28" placeholder="all" value={form.percentage} onChange={(event) => set('percentage', event.target.value)} />
-              <p className="text-xs text-muted-foreground">A workspace stays in or out: it is picked by a fixed hash, not at random on each request.</p>
-            </div>
+            <p className="text-xs text-muted-foreground">
+              {namedOnly
+                ? 'This flag only applies to the workspaces named here. With none named, no workspace has it.'
+                : 'Leave both empty for everyone. With both, a workspace is in if it is named or falls in the percentage.'}
+            </p>
+            {!namedOnly && (
+              <div className="space-y-1.5">
+                <Label htmlFor="flag-percentage">Share of workspaces (%)</Label>
+                <Input id="flag-percentage" inputMode="numeric" className="w-28" placeholder="all" value={form.percentage} onChange={(event) => set('percentage', event.target.value)} />
+                <p className="text-xs text-muted-foreground">A workspace stays in or out: it is picked by a fixed hash, not at random on each request.</p>
+              </div>
+            )}
             <div className="space-y-1.5">
               <Label htmlFor="flag-workspaces">Named workspaces ({workspaceIds.length})</Label>
               {open && can('organizations.read') && <WorkspacePicker ids={workspaceIds} onChange={(ids) => set('workspaces', ids.join('\n'))} />}

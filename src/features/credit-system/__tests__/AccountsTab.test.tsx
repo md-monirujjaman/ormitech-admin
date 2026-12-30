@@ -123,6 +123,24 @@ describe('AccountsTab', () => {
     await waitFor(() => expect(http.put).toHaveBeenCalledWith(`/admin/ai/credit-accounts/${USER}/period`, expect.objectContaining({ interval: 'monthly', reason: 'paid by bank transfer', periodEnd: expect.stringMatching(/^2027-02-01T/) })));
   });
 
+  it('saves the trial days, credits and start date', async () => {
+    http.get.mockImplementation(async (path: string) => {
+      if (path === '/admin/ai/credit-accounts/renewal-settings') return ok({ graceDays: 7, reminderDays: [7, 3, 1], trialDays: 7, trialCredits: 200, trialLiveAt: null, version: 4, updatedAt: null });
+      if (path === '/admin/ai/credit-accounts') return ok(list);
+      throw new Error(`unexpected GET ${path}`);
+    });
+    http.put.mockResolvedValue(ok({ graceDays: 7, reminderDays: [7, 3, 1], trialDays: 10, trialCredits: 200, trialLiveAt: null, version: 5, updatedAt: null }));
+    renderWithClient(<MemoryRouter><AccountsTab canWrite /></MemoryRouter>);
+    const days = await screen.findByLabelText(/Trial days/);
+    await userEvent.clear(days);
+    await userEvent.type(days, '10');
+    await userEvent.type(screen.getByLabelText(/Starts on/), '2027-01-05T10:00');
+    await userEvent.click(screen.getByRole('button', { name: 'Save trial' }));
+    await waitFor(() =>
+      expect(http.put).toHaveBeenCalledWith('/admin/ai/credit-accounts/trial-settings', { trialDays: 10, trialCredits: 200, trialLiveAt: new Date('2027-01-05T10:00').toISOString(), version: 4 }),
+    );
+  });
+
   it('saves the grace days and reminder thresholds, then extends a plan and downgrades with a reason', async () => {
     http.get.mockImplementation(async (path: string) => {
       if (path === '/admin/ai/credit-accounts/renewal-settings') return ok({ graceDays: 7, reminderDays: [7, 3, 1], version: 4, updatedAt: null });

@@ -392,6 +392,18 @@ export interface CreditAccount {
 export interface RenewalSettings {
   graceDays: number;
   reminderDays: number[];
+  /** The free trial. Missing from an API that does not have it yet. */
+  trialDays?: number;
+  trialCredits?: number;
+  /** When the Free plan becomes a trial. Null: not decided, and nothing about Free changes. */
+  trialLiveAt?: string | null;
   version: number;
   updatedAt: string | null;
+}
+
+export interface TrialSettingsInput {
+  trialDays: number;
+  trialCredits: number;
+  trialLiveAt: string | null;
+  version: number;
 }

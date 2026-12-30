@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { creditSystemApi } from './creditSystemApi';
-import type { HistoryFilters, HoldInput, VerifyModelInput, CostUnitInput, CreditMode, Filters, FinancialInput, GrantBudgetInput, LimitsInput, PlanBudgetInput } from './types';
+import type { HistoryFilters, HoldInput, VerifyModelInput, CostUnitInput, CreditMode, Filters, FinancialInput, GrantBudgetInput, LimitsInput, PlanBudgetInput, TrialSettingsInput } from './types';
 
 export const systemKeys = {
   all: ['credit-system'] as const,
@@ -79,6 +79,7 @@ export const useSetAccountHold = () => useSettingsMutation((input: { userId: str
 export const useSetAccountPeriod = () => useSettingsMutation((input: { userId: string; periodEnd?: string | null; interval?: 'monthly' | 'yearly' | null; reason: string }) => creditSystemApi.setAccountPeriod(input.userId, { periodEnd: input.periodEnd, interval: input.interval, reason: input.reason }));
 
 export const useRenewalSettings = () => useQuery({ queryKey: [...systemKeys.all, 'renewal-settings'], queryFn: creditSystemApi.renewalSettings, retry: false });
+export const useSaveTrialSettings = () => useSettingsMutation((input: TrialSettingsInput) => creditSystemApi.saveTrialSettings(input));
 export const useSaveRenewalSettings = () => useSettingsMutation((input: { graceDays: number; reminderDays: number[]; version: number }) => creditSystemApi.saveRenewalSettings(input));
 export const useExtendAccount = () => useSettingsMutation((input: { userId: string; days: number; reason: string }) => creditSystemApi.extendAccount(input.userId, { days: input.days, reason: input.reason }));
 export const useDowngradeAccount = () => useSettingsMutation((input: { userId: string; reason: string }) => creditSystemApi.downgradeAccount(input.userId, input.reason));

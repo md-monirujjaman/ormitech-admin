@@ -13,7 +13,7 @@ import { LoadFailed } from '@/features/ai-catalog/components/LoadFailed';
 import { apiErrorMessage } from '@/lib/apiError';
 import { ROUTES } from '@/lib/constants';
 import { formatCredits, formatUsd, formatWhen } from '../format';
-import { useCreditAccount, useCreditAccounts, useDowngradeAccount, useExtendAccount, useRenewalSettings, useSaveRenewalSettings, useSetAccountHold, useSetAccountPeriod } from '../hooks';
+import { useCreditAccount, useCreditAccounts, useDowngradeAccount, useExtendAccount, useRenewalSettings, useSaveRenewalSettings, useSaveTrialSettings, useSetAccountHold, useSetAccountPeriod } from '../hooks';
 import type { PlanPeriod } from '../types';
 import { BudgetCell, BudgetSummary, CreditHistory, LiabilityTile } from './CreditUsage';
 import { Notice, Problem, Stat, type NoticeState } from './shared';
@@ -48,7 +48,7 @@ function Guide() {
   );
 }
 
-const STATE_LABEL: Record<PlanPeriod['state'], string> = { none: 'No end date', active: 'Active', expiring: 'Ending soon', grace: 'In grace', lapsed: 'Lapsed to Free' };
+const STATE_LABEL: Record<PlanPeriod['state'], string> = { none: 'No end date', active: 'Active', expiring: 'Ending soon', grace: 'In grace', lapsed: 'Ended, closed' };
 
 /** The plan, its interval, when the paid period ends and what state that is in. */
 function PeriodBadge({ period }: { period: PlanPeriod }) {
@@ -128,7 +128,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
           <div><dt className="text-xs text-muted-foreground">Grace ends ({data.plan.period.graceDays} days later)</dt><dd>{data.plan.period.graceEndsAt ? formatWhen(data.plan.period.graceEndsAt) : '—'}</dd></div>
           <div><dt className="text-xs text-muted-foreground">State</dt><dd>{STATE_LABEL[data.plan.period.state]}{data.plan.period.state === 'lapsed' && data.plan.period.renewPlanSlug ? ` (was ${data.plan.period.renewPlanSlug})` : ''}</dd></div>
         </dl>
-        <p className="text-xs text-muted-foreground">After the end date the plan keeps working for {data.plan.period.graceDays} days (the AI answers while credit lasts), then the user goes back to Free. Conversations and bought credit are kept. A paid plan with no end date never expires. Setting a plan on the user&apos;s page clears the end date.</p>
+        <p className="text-xs text-muted-foreground">After the end date the plan keeps working for {data.plan.period.graceDays} days (the AI answers while credit lasts), then the workspace closes on the same plan until it is renewed: only the inbox stays, and orders and broadcasts while credit remains. Conversations and credit are kept. A paid plan with no end date never expires. Setting a plan on the user&apos;s page clears the end date.</p>
       </section>
 
       {data.hold.active && (
@@ -247,7 +247,7 @@ function Account({ userId, canWrite }: { userId: string; canWrite: boolean }) {
           open
           onOpenChange={(open) => (open || extend.isPending ? undefined : setExtending(null))}
           title={`Extend the plan of ${data.user.name}`}
-          description="Adds days from the current end (or from today once it has passed). A plan that already lapsed to Free is restored. Recorded in the audit log."
+          description="Adds days from the current end (or from today once it has passed). A plan that already ended opens again. Recorded in the audit log."
           confirmLabel="Extend"
           isPending={extend.isPending}
           onConfirm={() =>
@@ -388,7 +388,7 @@ function RenewalSettingsCard({ canWrite }: { canWrite: boolean }) {
       <CardHeader>
         <CardTitle className="text-base">Renewal settings</CardTitle>
         <CardDescription>
-          After a paid plan&apos;s period ends it keeps working for the grace days (the AI answers while credit lasts), then the user goes back to Free. Reminders go out by email and in the app on each reminder day before the end, on the day it ends, and when it downgrades.
+          After a paid plan&apos;s period ends it keeps working for the grace days (the AI answers while credit lasts), then the workspace closes on the same plan until it is renewed. Reminders go out by email and in the app on each reminder day before the end, on the day it ends, and when it downgrades.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
@@ -435,6 +435,7 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
     <div className="space-y-6">
       <Guide />
       <RenewalSettingsCard canWrite={canWrite} />
+      <TrialSettingsCard canWrite={canWrite} />
       <LiabilityTile />
       <Card>
         <CardHeader>
@@ -510,5 +511,73 @@ export function AccountsTab({ canWrite }: { canWrite: boolean }) {
         </Card>
       )}
     </div>
+  );
+}
+
+/** The free trial: how long, with how much credit, and from when. Until a start date is saved, nothing about the Free plan changes. */
+function TrialSettingsCard({ canWrite }: { canWrite: boolean }) {
+  const query = useRenewalSettings();
+  const save = useSaveTrialSettings();
+  const [draft, setDraft] = useState<{ days: string; credits: string; liveAt: string } | null>(null);
+  const [notice, setNotice] = useState<NoticeState | null>(null);
+  const current = query.data;
+  // The renewal card above already shows loading and errors for the same request.
+  if (!current || current.trialDays === undefined) return null;
+  const value = draft ?? { days: String(current.trialDays), credits: String(current.trialCredits ?? 0), liveAt: toLocalInput(current.trialLiveAt ?? null) };
+  const whole = (text: string, min: number, max: number) => /^\d+$/.test(text) && Number(text) >= min && Number(text) <= max;
+  const valid = whole(value.days, 1, 90) && whole(value.credits, 0, 100_000);
+  const live = Boolean(current.trialLiveAt && new Date(current.trialLiveAt).getTime() <= Date.now());
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle className="text-base">Free trial</CardTitle>
+        <CardDescription>
+          {current.trialLiveAt
+            ? live
+              ? `The free trial is on since ${formatWhen(current.trialLiveAt)}.`
+              : `The free trial starts ${formatWhen(current.trialLiveAt)}. Existing free accounts have been, or will be, told before it.`
+            : 'The free trial is off: the Free plan works as before. Set a start date to turn it on.'}{' '}
+          Days and credits count for trials that start after the save. A trial that is running keeps its own.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <Notice notice={notice} onDismiss={() => setNotice(null)} />
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="trial-days">Trial days (1 to 90)</Label>
+            <Input id="trial-days" type="number" min={1} max={90} className="w-32" disabled={!canWrite} value={value.days} onChange={(event) => setDraft({ ...value, days: event.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="trial-credits">Trial credits</Label>
+            <Input id="trial-credits" type="number" min={0} max={100000} className="w-32" disabled={!canWrite} value={value.credits} onChange={(event) => setDraft({ ...value, credits: event.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="trial-start">Starts on (empty: off)</Label>
+            <Input id="trial-start" type="datetime-local" className="w-56" disabled={!canWrite} value={value.liveAt} onChange={(event) => setDraft({ ...value, liveAt: event.target.value })} />
+          </div>
+          {canWrite && (
+            <Button
+              type="button"
+              disabled={!valid || save.isPending || draft === null}
+              onClick={() =>
+                save.mutate(
+                  {
+                    trialDays: Number(value.days),
+                    trialCredits: Number(value.credits),
+                    // An untouched date keeps its exact moment: the input only shows minutes.
+                    trialLiveAt: value.liveAt === toLocalInput(current.trialLiveAt ?? null) ? (current.trialLiveAt ?? null) : value.liveAt ? new Date(value.liveAt).toISOString() : null,
+                    version: current.version,
+                  },
+                  { onSuccess: () => { setDraft(null); setNotice({ message: 'Saved.', tone: 'success' }); } },
+                )
+              }
+            >
+              Save trial
+            </Button>
+          )}
+        </div>
+        {save.error ? <Problem>{apiErrorMessage(save.error, 'The trial settings could not be saved.')}</Problem> : null}
+      </CardContent>
+    </Card>
   );
 }

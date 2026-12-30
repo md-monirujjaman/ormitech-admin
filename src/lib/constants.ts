@@ -57,6 +57,8 @@ export const ROUTES = {
   subscriptions: '/billing/subscriptions',
   payments: '/billing/payments',
   /** Money returned to customers outside OrmiTech, written down. */
+  newPurchases: '/billing/new-purchases',
+  renewals: '/billing/renewals',
   refunds: '/billing/refunds',
   invoices: '/billing/invoices',
   usage: '/usage-costs/organizations',
