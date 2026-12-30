@@ -36,6 +36,13 @@ const roundTrip = (markdown: string) => {
 };
 
 describe('visual editor', () => {
+  it('can insert a table, which is written as markdown', () => {
+    const editor = new Editor({ extensions: DOC_EXTENSIONS });
+    editor.commands.insertTable({ rows: 2, cols: 2, withHeaderRow: true });
+    expect(editor.getMarkdown()).toMatch(/\|\s*---/);
+    editor.destroy();
+  });
+
   it('keeps tables, code languages and links when a page is saved from it', () => {
     const first = roundTrip(SAMPLE);
     expect(first.markdown).toContain('```bash');

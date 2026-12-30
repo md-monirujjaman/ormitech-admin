@@ -14,6 +14,7 @@ import {
   Minus,
   Quote,
   Redo2,
+  Table2,
   Undo2,
   Unlink,
 } from 'lucide-react';
@@ -104,6 +105,9 @@ function Toolbar({ editor, canWrite, uploading, onPickImage, onLink }: { editor:
       </ToolButton>
       <ToolButton label="Code block" active={state.codeBlock} disabled={!canWrite} onClick={() => run().toggleCodeBlock().run()}>
         <Code2 className="size-4" aria-hidden />
+      </ToolButton>
+      <ToolButton label="Insert table" disabled={!canWrite} onClick={() => run().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+        <Table2 className="size-4" aria-hidden />
       </ToolButton>
       <ToolButton label="Divider" disabled={!canWrite} onClick={() => run().setHorizontalRule().run()}>
         <Minus className="size-4" aria-hidden />
