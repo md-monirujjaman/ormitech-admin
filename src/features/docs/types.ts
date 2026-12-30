@@ -1,4 +1,4 @@
-export type DocStatus = 'draft' | 'published';
+export type DocStatus = 'draft' | 'published' | 'archived';
 
 export interface DocPageMeta {
   id: string;
@@ -10,6 +10,9 @@ export interface DocPageMeta {
   position: number;
   status: DocStatus;
   updatedAt: string;
+  featured?: boolean;
+  /** Published, and edited since: the site still shows the published text. */
+  hasUnpublishedChanges?: boolean;
 }
 
 export interface DocSectionNode {
@@ -39,6 +42,43 @@ export interface DocPage {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  seoTitle: string | null;
+  seoDescription: string | null;
+  tags: string[];
+  featured: boolean;
+  searchable: boolean;
+  hasUnpublishedChanges: boolean;
+  publishedRevision: number | null;
+  authorName: string | null;
+  editorName: string | null;
+  /** Things worth a second look. They do not stop a publish. */
+  warnings: string[];
+}
+
+export interface DocRevision {
+  id: string;
+  number: number;
+  reason: 'publish' | 'baseline';
+  title: string;
+  createdAt: string;
+  createdByName: string | null;
+  /** The one the site shows. */
+  current: boolean;
+}
+
+export interface DocRevisionContent {
+  id: string;
+  number: number;
+  title: string;
+  description: string | null;
+  content: string;
+}
+
+export interface DocProblemPage {
+  pageId: string;
+  path: string;
+  title: string;
+  problems: { link: string; reason: string }[];
 }
 
 export interface DocAsset {
@@ -83,6 +123,11 @@ export interface UpdatePageInput {
   icon?: string | null;
   content?: string;
   status?: DocStatus;
+  seoTitle?: string | null;
+  seoDescription?: string | null;
+  tags?: string[];
+  featured?: boolean;
+  searchable?: boolean;
 }
 
 export interface ReorderInput {

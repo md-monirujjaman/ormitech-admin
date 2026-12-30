@@ -4,6 +4,9 @@ import type {
   CreateSectionInput,
   DocAsset,
   DocPage,
+  DocProblemPage,
+  DocRevision,
+  DocRevisionContent,
   DocSectionNode,
   ReorderInput,
   UpdatePageInput,
@@ -28,6 +31,14 @@ export const docsApi = {
   createPage: (input: CreatePageInput) => unwrap<DocPage>(axiosClient.post('/admin/docs/pages', input)),
   updatePage: (id: string, input: UpdatePageInput) => unwrap<DocPage>(axiosClient.patch(`/admin/docs/pages/${id}`, input)),
   deletePage: (id: string) => unwrap<null>(axiosClient.delete(`/admin/docs/pages/${id}`)),
+
+  publishSection: (id: string) => unwrap<{ sections: number; pages: number }>(axiosClient.post(`/admin/docs/sections/${id}/publish`)),
+  unpublishPage: (id: string) => unwrap<DocPage>(axiosClient.post(`/admin/docs/pages/${id}/unpublish`)),
+  archivePage: (id: string) => unwrap<DocPage>(axiosClient.post(`/admin/docs/pages/${id}/archive`)),
+  revisions: (id: string) => unwrap<DocRevision[]>(axiosClient.get(`/admin/docs/pages/${id}/revisions`)),
+  revision: (id: string, revisionId: string) => unwrap<DocRevisionContent>(axiosClient.get(`/admin/docs/pages/${id}/revisions/${revisionId}`)),
+  restoreRevision: (id: string, revisionId: string) => unwrap<DocPage>(axiosClient.post(`/admin/docs/pages/${id}/revisions/${revisionId}/restore`)),
+  checkLinks: () => unwrap<DocProblemPage[]>(axiosClient.get('/admin/docs/check')),
 
   reorder: (input: ReorderInput) => unwrap<null>(axiosClient.post('/admin/docs/reorder', input)),
 
