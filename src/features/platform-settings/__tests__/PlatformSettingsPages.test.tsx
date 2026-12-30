@@ -119,6 +119,23 @@ describe('FeatureFlagsPage', () => {
     expect(screen.getByText('Applies to: 25% of workspaces')).toBeTruthy();
   });
 
+  it('shows posts-publish as reaching no one without a named workspace, with no percentage and no everyone wording', async () => {
+    http.get.mockResolvedValue(ok([flag({ key: 'posts-publish', enabled: true, rollout: { organizationIds: ['11111111-1111-4111-8111-111111111111'], percentage: 100 } }), flag({ id: 'f2', key: 'posts-publish-empty' })]));
+    http.patch.mockResolvedValue(ok(flag()));
+    page(<FeatureFlagsPage />);
+    expect(await screen.findByText('Applies to: 1 named workspace')).toBeTruthy();
+    await userEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
+    const dialog = await screen.findByRole('dialog');
+    expect(within(dialog).queryByLabelText('Share of workspaces (%)')).toBeNull();
+    await userEvent.clear(within(dialog).getByPlaceholderText('One workspace id per line'));
+    expect(within(dialog).getByText(/With none named, no workspace has it/)).toBeTruthy();
+    expect(within(dialog).queryByRole('alert')).toBeNull();
+    expect(dialog.textContent).not.toMatch(/everyone|every workspace/i);
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(http.patch).toHaveBeenCalled());
+    expect(http.patch.mock.calls[0]![1]).toMatchObject({ rollout: {} });
+  });
+
   it('says so when there are none', async () => {
     http.get.mockResolvedValue(ok([]));
     page(<FeatureFlagsPage />);
