@@ -95,7 +95,7 @@ export default function PlanPurchasesPage({ list }: { list: PurchaseList }) {
                       </TableCell>
                       <TableCell>
                         {row.planName}
-                        {row.billingInterval ? ` (${row.billingInterval})` : ''}
+                        {row.billingInterval && !row.planName.includes(`(${row.billingInterval})`) ? ` (${row.billingInterval})` : ''}
                       </TableCell>
                       <TableCell className="text-right">
                         {row.amount} {row.currency}

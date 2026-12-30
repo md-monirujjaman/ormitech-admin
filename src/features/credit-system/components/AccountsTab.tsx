@@ -37,7 +37,7 @@ function Guide() {
             <span className="font-medium text-foreground">This tab:</span> every user has one plan (new sign-ups start on Free). Change it here and the credits for that plan are added to the user’s main wallet by themselves.
           </li>
           <li>
-            <span className="font-medium text-foreground">One wallet per user:</span> all the workspaces a user owns spend from the same balance. Unused credits are never taken back, and a smaller plan takes nothing away.
+            <span className="font-medium text-foreground">One wallet per user:</span> all the workspaces a user owns spend from the same balance. A renewal replaces the unused plan credits of the old period; bought credits always stay. Moving to another plan takes nothing away.
           </li>
           <li>
             <span className="font-medium text-foreground">Settings tab:</span> switch the mode to Enforce when you are ready for the balance to be required. Every request is charged at the provider’s real cost plus the plan markup.
@@ -388,7 +388,7 @@ function RenewalSettingsCard({ canWrite }: { canWrite: boolean }) {
       <CardHeader>
         <CardTitle className="text-base">Renewal settings</CardTitle>
         <CardDescription>
-          After a paid plan&apos;s period ends it keeps working for the grace days (the AI answers while credit lasts), then the workspace closes on the same plan until it is renewed. Reminders go out by email and in the app on each reminder day before the end, on the day it ends, and when it downgrades.
+          After a paid plan&apos;s period ends it keeps working for the grace days (the AI answers while credit lasts), then the workspace closes on the same plan until it is renewed. Reminders go out by email and in the app on each reminder day before the end, on the day it ends, and when it closes.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">

@@ -15,7 +15,7 @@ beforeEach(() => {
   http.get.mockImplementation(async (_path: string, { params }: { params: { list: string } }) =>
     ok(
       params.list === 'new'
-        ? { items: [row(), row({ id: 'o2', organizationName: 'Beta Shop', type: 'upgrade' })], totals: [{ currency: 'BDT', amount: '18960.00', count: 2 }], total: 2, page: 1, pageSize: 25 }
+        ? { items: [row(), row({ id: 'o2', organizationName: 'Beta Shop', type: 'upgrade', planName: 'Growth plan (monthly)' })], totals: [{ currency: 'BDT', amount: '18960.00', count: 2 }], total: 2, page: 1, pageSize: 25 }
         : { items: [row({ id: 'o3', organizationName: 'Gamma Shop', type: 'renew', amount: '2000.00' })], totals: [{ currency: 'BDT', amount: '2000.00', count: 1 }], total: 1, page: 1, pageSize: 25 },
     ),
   );
@@ -28,6 +28,9 @@ describe('plan purchase lists', () => {
     expect(screen.getByText('Upgrade')).toBeTruthy();
     expect(screen.getByText('18960.00')).toBeTruthy();
     expect(screen.queryByText('Gamma Shop')).toBeNull();
+    // The interval is written once, also when the plan name already ends with it.
+    expect(screen.getByText('Growth (monthly)')).toBeTruthy();
+    expect(screen.getByText('Growth plan (monthly)')).toBeTruthy();
   });
 
   it('shows renewals apart, with their own total', async () => {
