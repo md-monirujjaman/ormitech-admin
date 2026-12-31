@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FilePlus, FileText, FolderPlus, Pencil, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, FilePlus, FileText, FolderPlus, Pencil, Send, Star, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -13,14 +13,16 @@ export interface TreeActions {
   onAddSubsection: (parent: DocSectionNode) => void;
   onEditSection: (section: DocSectionNode) => void;
   onDeleteSection: (section: DocSectionNode) => void;
+  onPublishSection: (section: DocSectionNode) => void;
   onMoveSection: (section: DocSectionNode, siblings: DocSectionNode[], direction: -1 | 1) => void;
   onMovePage: (page: DocPageMeta, section: DocSectionNode, direction: -1 | 1) => void;
 }
 
-function StatusDot({ status }: { status: string }) {
-  return status === 'published' ? null : (
+function StatusDot({ status, edited }: { status: string; edited?: boolean }) {
+  const label = status === 'archived' ? 'Archived' : status !== 'published' ? 'Draft' : edited ? 'Edited' : null;
+  return label === null ? null : (
     <Badge variant="secondary" className="px-1.5 py-0 text-[10px]">
-      Draft
+      {label}
     </Badge>
   );
 }
@@ -61,6 +63,9 @@ function Section({ section, siblings, depth, actions }: { section: DocSectionNod
             <IconButton label="Move down" disabled={index === siblings.length - 1} onClick={() => actions.onMoveSection(section, siblings, 1)}>
               <ArrowDown className="size-3.5" aria-hidden />
             </IconButton>
+            <IconButton label="Publish section" onClick={() => actions.onPublishSection(section)}>
+              <Send className="size-3.5" aria-hidden />
+            </IconButton>
             <IconButton label="Edit section" onClick={() => actions.onEditSection(section)}>
               <Pencil className="size-3.5" aria-hidden />
             </IconButton>
@@ -85,7 +90,8 @@ function Section({ section, siblings, depth, actions }: { section: DocSectionNod
               >
                 <FileText className="size-3.5 shrink-0" aria-hidden />
                 <span className="truncate">{page.title}</span>
-                <StatusDot status={page.status} />
+                {page.featured && <Star className="size-3 shrink-0 text-amber-500" aria-label="Featured" />}
+                <StatusDot status={page.status} edited={page.hasUnpublishedChanges} />
               </button>
               {actions.canWrite && (
                 <div className="flex shrink-0 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100">

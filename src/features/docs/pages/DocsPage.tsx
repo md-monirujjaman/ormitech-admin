@@ -1,4 +1,4 @@
-import { BookOpen, ChevronDown, FilePlus, FolderPlus } from 'lucide-react';
+import { BookOpen, ChevronDown, FilePlus, FolderPlus, Link2Off } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
@@ -11,6 +11,7 @@ import { usePermissions } from '@/hooks/usePermissions';
 import { apiErrorMessage } from '@/lib/apiError';
 import { NewPageDialog, SectionDialog, type SectionFormValues } from '../components/DocDialogs';
 import { DocsTree } from '../components/DocsTree';
+import { LinkCheckDialog } from '../components/LinkCheckDialog';
 import { PageEditor } from '../components/PageEditor';
 import {
   useCreatePage,
@@ -19,6 +20,7 @@ import {
   useDeleteSection,
   useDocPage,
   useDocsTree,
+  usePublishSection,
   useReorderDocs,
   useUpdateSection,
 } from '../hooks';
@@ -76,11 +78,16 @@ export default function DocsPage() {
   const createPage = useCreatePage();
   const deletePage = useDeletePage();
   const reorder = useReorderDocs();
+  const publishSection = usePublishSection();
 
   const [sectionDialog, setSectionDialog] = useState<{ editing: DocSectionNode | null; initial: SectionFormValues } | null>(null);
   const [pageDialog, setPageDialog] = useState<{ sectionId: string | null } | null>(null);
   const [deletingSection, setDeletingSection] = useState<DocSectionNode | null>(null);
   const [deletingPage, setDeletingPage] = useState(false);
+  const [publishingSection, setPublishingSection] = useState<DocSectionNode | null>(null);
+  const [checking, setChecking] = useState(false);
+  // Publishing a section changes pages behind the open editor, which then starts again from what the server has.
+  const [editorVersion, setEditorVersion] = useState(0);
 
   const sections = useMemo(() => tree.data ?? [], [tree.data]);
   const flat = useMemo(() => flatten(sections), [sections]);
@@ -105,6 +112,10 @@ export default function DocsPage() {
         actions={
           canWrite && (
             <>
+              <Button variant="outline" onClick={() => setChecking(true)}>
+                <Link2Off className="size-4" aria-hidden />
+                Check links
+              </Button>
               <Button variant="outline" onClick={() => setSectionDialog({ editing: null, initial: EMPTY_SECTION })}>
                 <FolderPlus className="size-4" aria-hidden />
                 New section
@@ -160,6 +171,14 @@ export default function DocsPage() {
                     initial: { title: section.title, slug: section.slug, icon: section.icon, parentId: section.parentId, status: section.status },
                   }),
                 onDeleteSection: setDeletingSection,
+                onPublishSection: (section) => {
+                  if (dirty) {
+                    window.alert('Save or discard the changes on the open page first.');
+                    return;
+                  }
+                  publishSection.reset();
+                  setPublishingSection(section);
+                },
                 onMoveSection: (section, siblings, direction) => {
                   const ids = moved(siblings, section, direction);
                   if (ids) reorder.mutate({ kind: 'section', parentId: section.parentId, ids });
@@ -190,7 +209,7 @@ export default function DocsPage() {
               />
             ) : page.data ? (
               <PageEditor
-                key={page.data.id}
+                key={`${page.data.id}:${editorVersion}`}
                 page={page.data}
                 canWrite={canWrite}
                 sections={flat}
@@ -207,6 +226,46 @@ export default function DocsPage() {
           </div>
         </div>
       )}
+
+      <LinkCheckDialog
+        open={checking}
+        onOpenChange={setChecking}
+        onOpenPage={(id) => {
+          setChecking(false);
+          select(id);
+        }}
+      />
+
+      <ConfirmDialog
+        open={publishingSection !== null}
+        onOpenChange={(open) => {
+          if (!open) setPublishingSection(null);
+        }}
+        title="Publish section"
+        description={
+          publishingSection
+            ? `“${publishingSection.title}”, its sub-sections and every draft page in them become public. Archived pages stay archived, and pages already published keep their published text.`
+            : ''
+        }
+        confirmLabel="Publish section"
+        isPending={publishSection.isPending}
+        onConfirm={async () => {
+          if (!publishingSection) return;
+          try {
+            await publishSection.mutateAsync(publishingSection.id);
+            // The open page may be one of them.
+            await page.refetch();
+            setEditorVersion((version) => version + 1);
+            setPublishingSection(null);
+          } catch {
+            // Shown below; nothing was published.
+          }
+        }}
+      >
+        {publishSection.error != null && (
+          <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{apiErrorMessage(publishSection.error, 'The OrmiTech API refused to publish.')}</p>
+        )}
+      </ConfirmDialog>
 
       <SectionDialog
         open={sectionDialog !== null}

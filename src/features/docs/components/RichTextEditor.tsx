@@ -1,8 +1,5 @@
-import Image from '@tiptap/extension-image';
 import Placeholder from '@tiptap/extension-placeholder';
-import { Markdown } from '@tiptap/markdown';
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react';
-import StarterKit from '@tiptap/starter-kit';
 import {
   Bold,
   Code,
@@ -17,6 +14,7 @@ import {
   Minus,
   Quote,
   Redo2,
+  Table2,
   Undo2,
   Unlink,
 } from 'lucide-react';
@@ -25,12 +23,10 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiErrorMessage } from '@/lib/apiError';
 import { cn } from '@/lib/utils';
+import { DOC_EXTENSIONS, SAFE_LINK } from './docExtensions';
 
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-
-/** Only these may be a link: the same schemes the docs site renders. Anything else (javascript:, data:) is refused. */
-const SAFE_LINK = /^(https?:\/\/|mailto:|\/|#)/i;
 
 function ToolButton({ label, active, disabled, onClick, children }: { label: string; active?: boolean; disabled?: boolean; onClick: () => void; children: ReactNode }) {
   return (
@@ -110,6 +106,9 @@ function Toolbar({ editor, canWrite, uploading, onPickImage, onLink }: { editor:
       <ToolButton label="Code block" active={state.codeBlock} disabled={!canWrite} onClick={() => run().toggleCodeBlock().run()}>
         <Code2 className="size-4" aria-hidden />
       </ToolButton>
+      <ToolButton label="Insert table" disabled={!canWrite} onClick={() => run().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}>
+        <Table2 className="size-4" aria-hidden />
+      </ToolButton>
       <ToolButton label="Divider" disabled={!canWrite} onClick={() => run().setHorizontalRule().run()}>
         <Minus className="size-4" aria-hidden />
       </ToolButton>
@@ -178,17 +177,7 @@ export function RichTextEditor({
   };
 
   const editor = useEditor({
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3, 4] },
-        // Underline has no markdown form, so it would be lost when the page is saved.
-        underline: false,
-        link: { openOnClick: false, autolink: true, HTMLAttributes: { rel: 'noreferrer noopener', target: '_blank' }, isAllowedUri: (url) => SAFE_LINK.test(url) },
-      }),
-      Image.configure({ inline: false, allowBase64: false }),
-      Placeholder.configure({ placeholder: 'Write the page here. Use the toolbar for headings, lists, links and pictures.' }),
-      Markdown,
-    ],
+    extensions: [...DOC_EXTENSIONS, Placeholder.configure({ placeholder: 'Write the page here. Use the toolbar for headings, lists, links and pictures.' })],
     content: value,
     contentType: 'markdown',
     editable: canWrite,

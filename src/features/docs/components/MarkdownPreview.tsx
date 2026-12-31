@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
+import { env } from '@/lib/constants';
 
 /**
  * A small, safe markdown preview for the editor. It builds React elements (never HTML strings), allows only
  * http(s), mailto and relative links, and only http(s) images. It covers what the docs use: headings, paragraphs,
- * bold, italic, inline code, links, images, bullet and numbered lists, quotes, rules and fenced code. The public
+ * bold, italic, inline code, links, images, bullet and numbered lists, quotes, rules, tables and fenced code. The public
  * docs site is the final renderer, so small differences there are possible.
  */
 const SAFE_LINK = /^(https?:\/\/|mailto:|\/|#)/i;
@@ -11,13 +12,17 @@ const SAFE_IMAGE = /^https?:\/\//i;
 
 const INLINE = /(!\[([^\]]*)\]\(([^)\s]+)\)|\[([^\]]+)\]\(([^)\s]+)\)|`([^`]+)`|\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*)/g;
 
+/** The visual editor writes "&", "<" and ">" in text as entities, which the docs site reads back; so does this. */
+const ENTITY: Record<string, string> = { '&amp;': '&', '&lt;': '<', '&gt;': '>' };
+const plain = (text: string) => text.replace(/&(?:amp|lt|gt);/g, (entity) => ENTITY[entity] ?? entity);
+
 function inline(text: string, keyPrefix: string): ReactNode[] {
   const out: ReactNode[] = [];
   let last = 0;
   let index = 0;
   for (const match of text.matchAll(INLINE)) {
     const at = match.index ?? 0;
-    if (at > last) out.push(text.slice(last, at));
+    if (at > last) out.push(plain(text.slice(last, at)));
     const key = `${keyPrefix}-${index++}`;
     if (match[3] !== undefined) {
       out.push(
@@ -30,11 +35,12 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
     } else if (match[5] !== undefined) {
       out.push(
         SAFE_LINK.test(match[5]) ? (
-          <a key={key} href={match[5]} target="_blank" rel="noreferrer noopener" className="text-primary underline underline-offset-2">
-            {match[4]}
+          // A link inside the docs ("/docs/…") is one on the docs site, not in this admin panel.
+          <a key={key} href={/^\/(?!\/)/.test(match[5]) ? `${env.docsUrl.replace(/\/+$/, '')}${match[5]}` : match[5]} target="_blank" rel="noreferrer noopener" className="text-primary underline underline-offset-2">
+            {plain(match[4] ?? '')}
           </a>
         ) : (
-          match[4]
+          plain(match[4] ?? '')
         ),
       );
     } else if (match[6] !== undefined) {
@@ -44,16 +50,18 @@ function inline(text: string, keyPrefix: string): ReactNode[] {
         </code>,
       );
     } else if (match[7] !== undefined) {
-      out.push(<strong key={key}>{match[7]}</strong>);
+      out.push(<strong key={key}>{plain(match[7])}</strong>);
     } else if (match[8] !== undefined) {
-      out.push(<em key={key}>{match[8]}</em>);
+      out.push(<em key={key}>{plain(match[8])}</em>);
     }
     last = at + match[0].length;
   }
-  if (last < text.length) out.push(text.slice(last));
+  if (last < text.length) out.push(plain(text.slice(last)));
   return out;
 }
 
+const TABLE_RULE = /^\|(\s*:?-+:?\s*\|)+\s*$/;
+const cells = (row: string) => row.trim().replace(/^\||\|$/g, '').split(/(?<!\\)\|/).map((cell) => cell.trim().replace(/\\\|/g, '|'));
 const HEADING_CLASS: Record<number, string> = {
   1: 'mt-6 text-2xl font-semibold',
   2: 'mt-6 text-xl font-semibold',
@@ -136,6 +144,40 @@ export function MarkdownPreview({ source }: { source: string }) {
       continue;
     }
 
+    // A table: a header row, a row of dashes, then the body.
+    if (line.startsWith('|') && TABLE_RULE.test(at(i + 1))) {
+      const header = cells(line);
+      const rows: string[][] = [];
+      i += 2;
+      while (i < lines.length && at(i).startsWith('|')) rows.push(cells(at(i++)));
+      blocks.push(
+        <div key={key++} className="my-3 overflow-x-auto">
+          <table className="w-full border-collapse text-left">
+            <thead>
+              <tr>
+                {header.map((cell, n) => (
+                  <th key={n} className="border border-border bg-muted px-2 py-1 font-semibold">
+                    {inline(cell, `th${key}-${n}`)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, r) => (
+                <tr key={r}>
+                  {row.map((cell, n) => (
+                    <td key={n} className="border border-border px-2 py-1 align-top">
+                      {inline(cell, `td${key}-${r}-${n}`)}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      );
+      continue;
+    }
     const paragraph: string[] = [];
     while (i < lines.length && at(i).trim() !== '' && (paragraph.length === 0 || !startsBlock(at(i)))) paragraph.push(at(i++));
     blocks.push(

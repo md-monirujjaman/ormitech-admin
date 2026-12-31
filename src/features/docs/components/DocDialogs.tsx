@@ -103,6 +103,7 @@ export function SectionDialog({
               <SelectContent>
                 <SelectItem value="draft">Draft (hidden from the public site)</SelectItem>
                 <SelectItem value="published">Published</SelectItem>
+                <SelectItem value="archived">Archived (hidden, kept)</SelectItem>
               </SelectContent>
             </Select>
           </div>

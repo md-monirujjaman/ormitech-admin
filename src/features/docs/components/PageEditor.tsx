@@ -1,17 +1,19 @@
-import { Bold, Code, ExternalLink, Heading2, Heading3, ImagePlus, Italic, Link2, List, ListOrdered, Quote, Trash2 } from 'lucide-react';
+import { Archive, Bold, Code, ExternalLink, Heading2, Heading3, History, ImagePlus, Italic, Link2, List, ListOrdered, Quote, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { apiErrorMessage } from '@/lib/apiError';
 import { env } from '@/lib/constants';
-import { useUpdatePage, useUploadDocImage } from '../hooks';
+import { useArchivePage, useUnpublishPage, useUpdatePage, useUploadDocImage } from '../hooks';
 import type { DocPage, DocStatus, UpdatePageInput } from '../types';
+import { HistoryDialog } from './HistoryDialog';
 import { IconField } from './IconField';
 import { MarkdownPreview } from './MarkdownPreview';
 import { RichTextEditor } from './RichTextEditor';
@@ -26,7 +28,15 @@ interface Draft {
   icon: string | null;
   sectionId: string;
   content: string;
+  seoTitle: string;
+  seoDescription: string;
+  /** As typed: separated by commas. */
+  tags: string;
+  featured: boolean;
+  searchable: boolean;
 }
+
+const tagList = (typed: string) => [...new Set(typed.split(',').map((tag) => tag.trim()).filter(Boolean))];
 
 const toDraft = (page: DocPage): Draft => ({
   title: page.title,
@@ -35,6 +45,11 @@ const toDraft = (page: DocPage): Draft => ({
   icon: page.icon,
   sectionId: page.sectionId,
   content: page.content,
+  seoTitle: page.seoTitle ?? '',
+  seoDescription: page.seoDescription ?? '',
+  tags: page.tags.join(', '),
+  featured: page.featured,
+  searchable: page.searchable,
 });
 
 /** What differs from the saved page, in the shape the API takes. Empty when nothing changed. */
@@ -46,6 +61,11 @@ function changesFrom(page: DocPage, draft: Draft): UpdatePageInput {
   if (draft.icon !== page.icon) changes.icon = draft.icon;
   if (draft.sectionId !== page.sectionId) changes.sectionId = draft.sectionId;
   if (draft.content !== page.content) changes.content = draft.content;
+  if ((draft.seoTitle.trim() || null) !== page.seoTitle) changes.seoTitle = draft.seoTitle.trim() || null;
+  if ((draft.seoDescription.trim() || null) !== page.seoDescription) changes.seoDescription = draft.seoDescription.trim() || null;
+  if (JSON.stringify(tagList(draft.tags)) !== JSON.stringify(page.tags)) changes.tags = tagList(draft.tags);
+  if (draft.featured !== page.featured) changes.featured = draft.featured;
+  if (draft.searchable !== page.searchable) changes.searchable = draft.searchable;
   return changes;
 }
 
@@ -54,7 +74,8 @@ function isDirty(page: DocPage, draft: Draft): boolean {
 }
 
 /**
- * The page editor: details, markdown with a live preview, pictures, and Save / Publish.
+ * The page editor: details, the text (visual or markdown), a preview of the draft, search settings, history, and
+ * Save / Publish / Unpublish / Archive. Saving never changes what the public site shows; only publishing does.
  * Mounted once per page (keyed by the page id), so its draft starts from what the server has.
  */
 export function PageEditor({
@@ -77,6 +98,11 @@ export function PageEditor({
   const [notice, setNotice] = useState<string | null>(null);
   const updatePage = useUpdatePage();
   const upload = useUploadDocImage();
+  const unpublishPage = useUnpublishPage();
+  const archivePage = useArchivePage();
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // The visual editor reads the text only when it is mounted, so text replaced from outside needs a fresh one.
+  const [editorVersion, setEditorVersion] = useState(0);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const textarea = useRef<HTMLTextAreaElement>(null);
   // The visual editor reports changes from its own event, so it reads the latest draft through this.
@@ -93,17 +119,44 @@ export function PageEditor({
   const dirty = isDirty(saved, draft);
   const published = saved.status === 'published';
 
+  const busy = updatePage.isPending || unpublishPage.isPending || archivePage.isPending;
+  const failure = updatePage.error ?? unpublishPage.error ?? archivePage.error;
+
+  /** Takes on what the server now has. */
+  const adopt = (result: DocPage, message: string) => {
+    setSaved(result);
+    setDraftState(toDraft(result));
+    onDirtyChange(false);
+    onSaved(result);
+    setNotice(message);
+  };
+
+  const resetErrors = () => {
+    updatePage.reset();
+    unpublishPage.reset();
+    archivePage.reset();
+  };
+
+  /** Saves the draft; with 'published', saves and publishes in one step, so a refused publish changes nothing. */
   const save = async (status?: DocStatus) => {
     const changes: UpdatePageInput = { ...changesFrom(saved, draft), ...(status ? { status } : {}) };
-    if (Object.keys(changes).length === 0) return;
-    if (changes.title === '') return;
+    if (Object.keys(changes).length === 0 || changes.title === '') return;
+    resetErrors();
     try {
       const result = await updatePage.mutateAsync({ id: saved.id, input: changes });
-      setSaved(result);
-      setDraftState(toDraft(result));
-      onDirtyChange(false);
-      onSaved(result);
-      setNotice(status === 'published' ? 'Published. It is now on the public docs site.' : status === 'draft' ? 'Unpublished. It is hidden from the public site.' : 'Saved.');
+      adopt(result, status === 'published' ? 'Published. The public docs site shows it within a minute.' : saved.status === 'published' ? 'Saved as a draft. The site still shows the published text.' : 'Saved.');
+    } catch {
+      // The API's reason is shown below the form.
+    }
+  };
+
+  /** Unpublishes or archives, keeping what was typed: unsaved changes are saved first. */
+  const withdraw = async (action: typeof unpublishPage, message: string) => {
+    resetErrors();
+    try {
+      const changes = changesFrom(saved, draft);
+      if (Object.keys(changes).length > 0) await updatePage.mutateAsync({ id: saved.id, input: changes });
+      adopt(await action.mutateAsync(saved.id), message);
     } catch {
       // The API's reason is shown below the form.
     }
@@ -171,8 +224,9 @@ export function PageEditor({
   return (
     <Card className="space-y-4 p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-2">
-          <Badge variant={published ? 'success' : 'secondary'}>{published ? 'Published' : 'Draft'}</Badge>
+        <div className="flex flex-wrap items-center gap-2">
+          <Badge variant={published ? 'success' : 'secondary'}>{published ? 'Published' : saved.status === 'archived' ? 'Archived' : 'Draft'}</Badge>
+          {published && saved.hasUnpublishedChanges && !dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Changes not published yet</span>}
           {dirty && <span className="text-xs text-amber-600 dark:text-amber-400">Unsaved changes</span>}
           {notice && !dirty && <span className="text-xs text-muted-foreground">{notice}</span>}
         </div>
@@ -185,18 +239,36 @@ export function PageEditor({
               </a>
             </Button>
           )}
+          <Button variant="outline" size="sm" onClick={() => setHistoryOpen(true)}>
+            <History className="size-4" aria-hidden />
+            History
+          </Button>
           {canWrite && (
             <>
-              <Button variant="outline" size="sm" disabled={!dirty || updatePage.isPending || !draft.title.trim()} onClick={() => save()}>
-                {updatePage.isPending ? 'Saving…' : 'Save'}
+              <Button variant="outline" size="sm" disabled={!dirty || busy || !draft.title.trim()} onClick={() => save()}>
+                {updatePage.isPending ? 'Saving…' : 'Save draft'}
               </Button>
-              {published ? (
-                <Button variant="outline" size="sm" disabled={updatePage.isPending} onClick={() => save('draft')}>
+              {published && (
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => withdraw(unpublishPage, 'Unpublished. It is hidden from the public site.')}>
                   Unpublish
                 </Button>
-              ) : null}
-              <Button size="sm" disabled={updatePage.isPending || !draft.title.trim()} onClick={() => save('published')}>
-                {published ? 'Save & publish' : 'Publish'}
+              )}
+              {saved.status === 'archived' ? (
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => withdraw(unpublishPage, 'Restored from the archive as a draft.')}>
+                  Move to drafts
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" disabled={busy} onClick={() => withdraw(archivePage, 'Archived. It is hidden from the public site and its history is kept.')}>
+                  <Archive className="size-4" aria-hidden />
+                  Archive
+                </Button>
+              )}
+              <Button
+                size="sm"
+                disabled={busy || !draft.title.trim() || (published && !dirty && !saved.hasUnpublishedChanges)}
+                onClick={() => save('published')}
+              >
+                {published ? 'Publish changes' : 'Publish'}
               </Button>
               <Button variant="outline" size="sm" className="text-destructive hover:text-destructive" onClick={onDelete}>
                 <Trash2 className="size-4" aria-hidden />
@@ -206,6 +278,14 @@ export function PageEditor({
           )}
         </div>
       </div>
+
+      {saved.warnings.length > 0 && (
+        <ul className="space-y-1 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs">
+          {saved.warnings.map((warning) => (
+            <li key={warning}>{warning}</li>
+          ))}
+        </ul>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="space-y-1.5 xl:col-span-2">
@@ -246,12 +326,14 @@ export function PageEditor({
           <TabsList className="w-auto">
             <TabsTrigger value="visual">Visual editor</TabsTrigger>
             <TabsTrigger value="markdown">Markdown</TabsTrigger>
+            <TabsTrigger value="preview">Preview</TabsTrigger>
           </TabsList>
-          <p className="text-xs text-muted-foreground">Both edit the same page. Switch any time.</p>
+          <p className="text-xs text-muted-foreground">Visual and Markdown edit the same page. Preview shows the draft.</p>
         </div>
 
         <TabsContent value="visual" className="mt-3">
           <RichTextEditor
+            key={editorVersion}
             // Fresh from the page's text each time this tab is shown; after that it reports every change.
             value={draft.content}
             canWrite={canWrite}
@@ -328,11 +410,66 @@ export function PageEditor({
         </div>
   
         </TabsContent>
+
+        <TabsContent value="preview" className="mt-3">
+          <article className="mx-auto max-w-3xl rounded-md border border-border bg-background p-6">
+            <h1 className="mb-1 text-3xl font-semibold text-foreground">{draft.title || 'Untitled'}</h1>
+            {draft.description && <p className="mb-4 text-muted-foreground">{draft.description}</p>}
+            <MarkdownPreview source={draft.content} />
+          </article>
+        </TabsContent>
       </Tabs>
 
-      {updatePage.error != null && (
-        <p className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">{apiErrorMessage(updatePage.error, 'The OrmiTech API refused the change.')}</p>
+      <fieldset className="space-y-4 rounded-md border border-border p-4" disabled={!canWrite}>
+        <legend className="px-1 text-sm font-medium">Search and sharing</legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <Label htmlFor="doc-seo-title">Title for search engines (empty uses the page title)</Label>
+            <Input id="doc-seo-title" value={draft.seoTitle} maxLength={160} onChange={(e) => setDraft({ ...draft, seoTitle: e.target.value })} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="doc-tags">Tags, separated by commas (pages sharing a tag are shown as related)</Label>
+            <Input id="doc-tags" value={draft.tags} onChange={(e) => setDraft({ ...draft, tags: e.target.value })} />
+          </div>
+          <div className="space-y-1.5 sm:col-span-2">
+            <Label htmlFor="doc-seo-description">Description for search engines (empty uses the short description)</Label>
+            <Textarea id="doc-seo-description" value={draft.seoDescription} maxLength={300} rows={2} onChange={(e) => setDraft({ ...draft, seoDescription: e.target.value })} />
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-6">
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={draft.featured} disabled={!canWrite} onCheckedChange={(featured) => setDraft({ ...draft, featured })} />
+            Featured
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <Switch checked={draft.searchable} disabled={!canWrite} onCheckedChange={(searchable) => setDraft({ ...draft, searchable })} />
+            Show in search results
+          </label>
+        </div>
+        <p className="text-xs text-muted-foreground">
+          {[saved.authorName && `Written by ${saved.authorName}`, saved.editorName && `last edited by ${saved.editorName}`, saved.publishedRevision && `the site shows revision ${saved.publishedRevision}`]
+            .filter(Boolean)
+            .join(' · ')}
+        </p>
+      </fieldset>
+
+      {failure != null && (
+        <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
+          {apiErrorMessage(failure, 'The OrmiTech API refused the change.')}
+        </p>
       )}
+
+      <HistoryDialog
+        pageId={saved.id}
+        open={historyOpen}
+        onOpenChange={setHistoryOpen}
+        canRestore={canWrite}
+        dirty={dirty}
+        onRestored={(result) => {
+          adopt(result, 'Restored into the draft. Publish it to change the public site.');
+          setEditorVersion((version) => version + 1);
+        }}
+      />
     </Card>
   );
 }
