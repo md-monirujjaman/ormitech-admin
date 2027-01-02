@@ -21,8 +21,8 @@ export const subscription = (overrides: Partial<UserSubscription> = {}): UserSub
 });
 
 export const catalogItems: CatalogItem[] = [
-  { key: 'leads', kind: 'feature', targetKey: 'lead_generation', name: 'Lead generation', description: 'Capture leads', unitAmount: null, priceUsd: '5.00', enabled: true, sort: 0, accounts: 0 },
-  { key: 'extra-products', kind: 'limit', targetKey: 'products', name: 'Extra products', description: '', unitAmount: 10, priceUsd: null, enabled: false, sort: 1, accounts: 3 },
+  { key: 'leads', kind: 'feature', targetKey: 'lead_generation', name: 'Lead generation', description: 'Capture leads', unitAmount: null, priceUsd: '5.00', priceBdt: '500.00', durationDays: 30, maxQuantity: 1, enabled: true, sort: 0, accounts: 0 },
+  { key: 'extra-products', kind: 'limit', targetKey: 'products', name: 'Extra products', description: '', unitAmount: 10, priceUsd: null, priceBdt: null, durationDays: 30, maxQuantity: 100, enabled: false, sort: 1, accounts: 3 },
 ];
 
 export const openRequest: AddonRequest = {

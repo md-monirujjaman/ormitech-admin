@@ -23,7 +23,7 @@ const selectClass = 'h-9 w-full rounded-md border border-input bg-background px-
  * place a plan is set: the plan belongs to the user and every workspace they own follows it.
  */
 export function PlanAndFeaturesPanel({ subscription, canWrite }: { subscription: UserSubscription; canWrite: boolean }) {
-  const { user, plan, plans, addons, catalog, workspaces } = subscription;
+  const { user, plan, plans, addons, purchases = [], catalog, workspaces } = subscription;
   const setPlan = useSetUserPlan();
   const grant = useGrantAddon();
   const revoke = useRevokeAddon();
@@ -286,6 +286,32 @@ export function PlanAndFeaturesPanel({ subscription, canWrite }: { subscription:
                 ))}
               </TableBody>
             </Table>
+          )}
+          {purchases.length > 0 && (
+            <div className="mt-6">
+              <h3 className="text-sm font-medium">Paid add-ons</h3>
+              <p className="text-xs text-muted-foreground">Bought by the user. Each one ends by itself when it is not renewed.</p>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Add-on</TableHead>
+                    <TableHead className="text-right">Quantity</TableHead>
+                    <TableHead>From</TableHead>
+                    <TableHead>Until</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {purchases.map((purchase) => (
+                    <TableRow key={purchase.id}>
+                      <TableCell className="font-medium">{purchase.name}</TableCell>
+                      <TableCell className="text-right tabular-nums">{purchase.quantity}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(purchase.periodStart)}</TableCell>
+                      <TableCell className="whitespace-nowrap text-muted-foreground">{formatDate(purchase.periodEnd)}</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
           )}
         </CardContent>
       </Card>

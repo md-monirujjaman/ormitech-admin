@@ -22,6 +22,16 @@ export interface UserAddon {
   createdAt: string;
 }
 
+/** An add-on this user paid for: what it gives for its period. It ends by itself when it is not renewed. */
+export interface AddonPurchase {
+  id: string;
+  key: string;
+  name: string;
+  quantity: number;
+  periodStart: string;
+  periodEnd: string;
+}
+
 export interface SubscriptionCatalogEntry {
   key: string;
   name: string;
@@ -38,6 +48,8 @@ export interface UserSubscription {
   plan: { slug: string; name: string };
   plans: SubscriptionPlan[];
   addons: UserAddon[];
+  /** Absent from an API older than the add-on checkout. */
+  purchases?: AddonPurchase[];
   catalog: SubscriptionCatalogEntry[];
   workspaces: Array<{ id: string; name: string }>;
 }
@@ -50,6 +62,12 @@ export interface CatalogItem {
   description: string;
   unitAmount: number | null;
   priceUsd: string | null;
+  /** What a customer pays for one, in whole taka. Without it the add-on can only be asked for. */
+  priceBdt: string | null;
+  /** How long one payment lasts. */
+  durationDays: number;
+  /** The most of it one order may buy. */
+  maxQuantity: number;
   enabled: boolean;
   sort: number;
   /** How many accounts have it. */
@@ -63,6 +81,9 @@ export interface CatalogInput {
   description?: string;
   unitAmount?: number;
   priceUsd?: string | null;
+  priceBdt?: string | null;
+  durationDays?: number;
+  maxQuantity?: number;
   enabled?: boolean;
   sort?: number;
 }
