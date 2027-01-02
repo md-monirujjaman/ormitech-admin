@@ -61,12 +61,17 @@ export function PlanPreviewCard({
         <p className="mt-1 min-h-[40px] text-[13px] leading-5 text-slate-500">{plan.tagline}</p>
 
         {hasOffer && plan.discount ? (
-          <p className="mt-3.5 flex h-5 items-center gap-2 text-[12px]">
-            <span className="rounded-full px-2 py-0.5 font-bold uppercase tracking-[.06em]" style={{ backgroundColor: 'rgba(242,13,69,.1)', color: BRAND }}>
-              {plan.discount.label || `Save ${plan.discount.percent}%`}
-            </span>
-            <span className="tabular-nums text-slate-400 line-through">{formatMoney(price.original ?? 0, currency, billing)}</span>
-          </p>
+          <>
+            {/* The corner offer, as the website draws it. */}
+            <p className="absolute right-3 top-5 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1 text-[10.5px] font-bold uppercase tracking-[.06em] text-white" style={{ backgroundColor: BRAND }}>
+              <Sparkles aria-hidden className="size-3 shrink-0" />
+              <span className="truncate">{plan.discount.label || 'Special offer'}</span>
+              <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 tabular-nums" style={{ color: BRAND }}>{plan.discount.percent}% off</span>
+            </p>
+            <p className="mt-3.5 flex h-5 items-center gap-2">
+              <s className="text-[17px] font-medium tabular-nums text-slate-400">{formatMoney(price.original ?? 0, currency, billing)}</s>
+            </p>
+          </>
         ) : (
           reserveOfferRow && <div aria-hidden className="mt-3.5 h-5" />
         )}
