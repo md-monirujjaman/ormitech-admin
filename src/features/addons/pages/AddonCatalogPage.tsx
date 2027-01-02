@@ -26,10 +26,14 @@ interface Draft {
   targetKey: string;
   unitAmount: string;
   priceUsd: string;
+  priceBdt: string;
+  durationDays: string;
+  maxQuantity: string;
   enabled: boolean;
 }
 
-const BLANK: Draft = { key: '', name: '', description: '', kind: 'feature', targetKey: 'lead_generation', unitAmount: '', priceUsd: '', enabled: true };
+const GIB = 1024 ** 3;
+const BLANK: Draft = { key: '', name: '', description: '', kind: 'feature', targetKey: 'lead_generation', unitAmount: '', priceUsd: '', priceBdt: '', durationDays: '30', maxQuantity: '1', enabled: true };
 
 const toDraft = (item: CatalogItem): Draft => ({
   key: item.key,
@@ -37,8 +41,11 @@ const toDraft = (item: CatalogItem): Draft => ({
   description: item.description,
   kind: item.kind,
   targetKey: item.targetKey,
-  unitAmount: item.unitAmount === null ? '' : String(item.unitAmount),
+  unitAmount: item.unitAmount === null ? '' : String(item.targetKey === 'storage_bytes' ? item.unitAmount / GIB : item.unitAmount),
   priceUsd: item.priceUsd ?? '',
+  priceBdt: item.priceBdt == null ? '' : String(Number(item.priceBdt)),
+  durationDays: String(item.durationDays ?? 30),
+  maxQuantity: String(item.maxQuantity ?? 1),
   enabled: item.enabled,
 });
 
@@ -63,9 +70,11 @@ function EditDialog({ item, onClose }: { item: CatalogItem | 'new'; onClose: () 
     if (draft.name.trim().length < 2) return setProblem('Give the add-on a name.');
     if (!key) return setProblem('Give the add-on a name or a key.');
     const body: CatalogInput = { kind: draft.kind, targetKey: draft.targetKey, name: draft.name.trim(), description: draft.description.trim(), enabled: draft.enabled };
+    if (!isNew) body.sort = (item as CatalogItem).sort;
     if (draft.kind === 'limit') {
-      const amount = Number(draft.unitAmount);
-      if (!Number.isInteger(amount) || amount < 1) return setProblem('What one unit gives must be a whole number, 1 or more.');
+      const amount = draft.targetKey === 'storage_bytes' ? Math.round(Number(draft.unitAmount) * GIB) : Number(draft.unitAmount);
+      if (!Number.isInteger(amount) || amount < 1)
+        return setProblem(draft.targetKey === 'storage_bytes' ? 'What one unit gives is a number of GB, like 1 or 0.5.' : 'What one unit gives must be a whole number, 1 or more.');
       body.unitAmount = amount;
     }
     if (draft.priceUsd.trim()) {
@@ -74,6 +83,14 @@ function EditDialog({ item, onClose }: { item: CatalogItem | 'new'; onClose: () 
     } else {
       body.priceUsd = null;
     }
+    if (draft.priceBdt.trim() && !/^[1-9]\d{0,6}$/.test(draft.priceBdt.trim())) return setProblem('The price in BDT is a whole number of taka, 1 or more.');
+    body.priceBdt = draft.priceBdt.trim() || null;
+    const days = Number(draft.durationDays);
+    if (!Number.isInteger(days) || days < 1 || days > 366) return setProblem('How long it lasts is a whole number of days, 1 to 366.');
+    body.durationDays = days;
+    const most = draft.kind === 'feature' ? 1 : Number(draft.maxQuantity);
+    if (!Number.isInteger(most) || most < 1 || most > 1000) return setProblem('The most one order can buy is a whole number, 1 to 1000.');
+    body.maxQuantity = most;
     setProblem(undefined);
     save.mutate({ key, body }, { onSuccess: onClose });
   };
@@ -86,7 +103,7 @@ function EditDialog({ item, onClose }: { item: CatalogItem | 'new'; onClose: () 
         <DialogHeader>
           <DialogTitle>{isNew ? 'New add-on' : `Edit “${(item as CatalogItem).name}”`}</DialogTitle>
           <DialogDescription>
-            {locked ? 'Accounts already have this add-on, so what it gives cannot change. You can still rename it or change its price.' : 'What it gives is fixed once an account has it.'}
+            {locked ? 'Accounts already have this add-on, so its type cannot change. A new price, length or amount is used from the next order or renewal; what is already paid for stays as it was until it ends. Add-ons given by hand get a new amount at once.' : 'Its type is fixed once an account has it. Everything else can be changed at any time.'}
           </DialogDescription>
         </DialogHeader>
         <form
@@ -135,17 +152,35 @@ function EditDialog({ item, onClose }: { item: CatalogItem | 'new'; onClose: () 
           </div>
           {draft.kind === 'limit' && (
             <div className="space-y-1.5">
-              <Label htmlFor="addon-unit">What one unit gives{draft.targetKey === 'storage_bytes' ? ' (in bytes)' : ''}</Label>
-              <Input id="addon-unit" inputMode="numeric" disabled={locked} value={draft.unitAmount} className="w-40" onChange={(event) => set('unitAmount', event.target.value)} />
+              <Label htmlFor="addon-unit">What one unit gives{draft.targetKey === 'storage_bytes' ? ' (in GB)' : ''}</Label>
+              <Input id="addon-unit" inputMode="decimal" value={draft.unitAmount} className="w-40" onChange={(event) => set('unitAmount', event.target.value)} />
             </div>
           )}
-          <div className="space-y-1.5">
-            <Label htmlFor="addon-price">Price in USD (optional)</Label>
-            <Input id="addon-price" inputMode="decimal" value={draft.priceUsd} className="w-40" onChange={(event) => set('priceUsd', event.target.value)} />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="addon-price-bdt">Price in BDT</Label>
+              <Input id="addon-price-bdt" inputMode="numeric" value={draft.priceBdt} onChange={(event) => set('priceBdt', event.target.value)} />
+              <p className="text-xs text-muted-foreground">What customers pay for one. Empty: they can only ask for it.</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="addon-days">Lasts (days)</Label>
+              <Input id="addon-days" inputMode="numeric" value={draft.durationDays} onChange={(event) => set('durationDays', event.target.value)} />
+            </div>
+            {draft.kind === 'limit' && (
+              <div className="space-y-1.5">
+                <Label htmlFor="addon-most">Most in one order</Label>
+                <Input id="addon-most" inputMode="numeric" value={draft.maxQuantity} onChange={(event) => set('maxQuantity', event.target.value)} />
+              </div>
+            )}
+            <div className="space-y-1.5">
+              <Label htmlFor="addon-price">Price in USD (optional)</Label>
+              <Input id="addon-price" inputMode="decimal" value={draft.priceUsd} onChange={(event) => set('priceUsd', event.target.value)} />
+              <p className="text-xs text-muted-foreground">Only shown, and only when there is no BDT price.</p>
+            </div>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" checked={draft.enabled} onChange={(event) => set('enabled', event.target.checked)} />
-            Offered to customers (turn off to stop new requests; accounts that have it keep it)
+            Offered to customers (turn off to stop new orders and requests; accounts that have it keep it)
           </label>
           {(problem || save.error) && (
             <p role="alert" className="rounded-md bg-destructive/10 px-3 py-2 text-xs text-destructive">
@@ -181,7 +216,7 @@ export default function AddonCatalogPage() {
     <div className="space-y-6">
       <PageHeader
         title="Add-ons"
-        description="Create an add-on here, then open a user (Customers → Users → the user) and add it to them. An add-on is a feature the plan does not include, or more of a limit."
+        description="Customers with a plan buy an add-on that has a BDT price, and it turns on when the payment is confirmed. You can also give one by hand: open a user (Customers → Users → the user) and add it to them. An add-on is a feature the plan does not include, or more of a limit."
         showMockNotice={false}
         actions={
           canWrite && (
@@ -206,7 +241,8 @@ export default function AddonCatalogPage() {
               <TableRow>
                 <TableHead>Add-on</TableHead>
                 <TableHead>What it gives</TableHead>
-                <TableHead className="text-right">Price (USD)</TableHead>
+                <TableHead className="text-right">Price</TableHead>
+                <TableHead className="text-right">Lasts</TableHead>
                 <TableHead className="text-right">Accounts</TableHead>
                 <TableHead>Offered</TableHead>
                 {canWrite && <TableHead className="w-48" />}
@@ -220,7 +256,8 @@ export default function AddonCatalogPage() {
                     {item.description && <p className="text-xs text-muted-foreground">{item.description}</p>}
                   </TableCell>
                   <TableCell>{item.kind === 'feature' ? featureLabel(item.targetKey) : `${unitText(item.targetKey, item.unitAmount)} per unit`}</TableCell>
-                  <TableCell className="text-right tabular-nums">{item.priceUsd ?? '—'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{item.priceBdt != null ? `৳${Number(item.priceBdt).toLocaleString('en-US')}` : item.priceUsd ? `$${item.priceUsd}` : '—'}</TableCell>
+                  <TableCell className="text-right tabular-nums">{item.durationDays ?? 30} days</TableCell>
                   <TableCell className="text-right tabular-nums">{item.accounts}</TableCell>
                   <TableCell>
                     <Badge variant={item.enabled ? 'success' : 'secondary'}>{item.enabled ? 'Yes' : 'No'}</Badge>
@@ -237,7 +274,7 @@ export default function AddonCatalogPage() {
                         aria-label={`${item.enabled ? 'Disable' : 'Enable'} ${item.name}`}
                         disabled={save.isPending}
                         onClick={() =>
-                          save.mutate({ key: item.key, body: { kind: item.kind, targetKey: item.targetKey, name: item.name, description: item.description, ...(item.unitAmount !== null ? { unitAmount: item.unitAmount } : {}), priceUsd: item.priceUsd, enabled: !item.enabled, sort: item.sort } })
+                          save.mutate({ key: item.key, body: { kind: item.kind, targetKey: item.targetKey, name: item.name, description: item.description, ...(item.unitAmount !== null ? { unitAmount: item.unitAmount } : {}), priceUsd: item.priceUsd, priceBdt: item.priceBdt, durationDays: item.durationDays, maxQuantity: item.maxQuantity, enabled: !item.enabled, sort: item.sort } })
                         }
                       >
                         {item.enabled ? 'Disable' : 'Enable'}

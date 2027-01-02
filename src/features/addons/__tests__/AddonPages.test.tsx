@@ -27,13 +27,13 @@ describe('AddonCatalogPage', () => {
     page(<AddonCatalogPage />);
     expect((await screen.findAllByText('Lead generation')).length).toBeGreaterThan(0);
     expect(screen.getByText('+10 Products per unit')).toBeTruthy();
-    expect(screen.getByText('5.00')).toBeTruthy();
+    expect(screen.getByText('৳500')).toBeTruthy();
     expect(screen.getByText('3')).toBeTruthy();
   });
 
   it('says where add-ons are created and given', async () => {
     page(<AddonCatalogPage />);
-    expect(await screen.findByText(/Create an add-on here, then open a user/)).toBeTruthy();
+    expect(await screen.findByText(/You can also give one by hand: open a user/)).toBeTruthy();
   });
 
   it('adds a feature add-on', async () => {
@@ -44,9 +44,10 @@ describe('AddonCatalogPage', () => {
     await userEvent.type(within(dialog).getByLabelText('Name'), 'Order management');
     await userEvent.selectOptions(within(dialog).getByLabelText('Feature'), 'order_management');
     await userEvent.type(within(dialog).getByLabelText(/Price in USD/), '7.5');
+    await userEvent.type(within(dialog).getByLabelText('Price in BDT'), '700');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save add-on' }));
     await waitFor(() =>
-      expect(http.put).toHaveBeenCalledWith('/admin/addon-catalog/order-management', { kind: 'feature', targetKey: 'order_management', name: 'Order management', description: '', enabled: true, priceUsd: '7.5' }),
+      expect(http.put).toHaveBeenCalledWith('/admin/addon-catalog/order-management', { kind: 'feature', targetKey: 'order_management', name: 'Order management', description: '', enabled: true, priceUsd: '7.5', priceBdt: '700', durationDays: 30, maxQuantity: 1 }),
     );
   });
 
@@ -64,7 +65,7 @@ describe('AddonCatalogPage', () => {
     http.put.mockResolvedValue(ok(catalogItems[1]));
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save add-on' }));
     await waitFor(() =>
-      expect(http.put).toHaveBeenCalledWith('/admin/addon-catalog/more-websites', { kind: 'limit', targetKey: 'website_channels', name: 'More websites', description: '', enabled: true, unitAmount: 2, priceUsd: null }),
+      expect(http.put).toHaveBeenCalledWith('/admin/addon-catalog/more-websites', { kind: 'limit', targetKey: 'website_channels', name: 'More websites', description: '', enabled: true, unitAmount: 2, priceUsd: null, priceBdt: null, durationDays: 30, maxQuantity: 1 }),
     );
   });
 
@@ -74,7 +75,7 @@ describe('AddonCatalogPage', () => {
     await userEvent.click(await screen.findByRole('button', { name: 'Edit Extra products' }));
     const dialog = await screen.findByRole('dialog');
     expect((within(dialog).getByLabelText('Limit') as HTMLSelectElement).disabled).toBe(true);
-    expect((within(dialog).getByLabelText(/What one unit gives/) as HTMLInputElement).disabled).toBe(true);
+    expect((within(dialog).getByLabelText(/What one unit gives/) as HTMLInputElement).disabled).toBe(false);
     await userEvent.clear(within(dialog).getByLabelText('Name'));
     await userEvent.type(within(dialog).getByLabelText('Name'), 'More products');
     await userEvent.click(within(dialog).getByRole('button', { name: 'Save add-on' }));

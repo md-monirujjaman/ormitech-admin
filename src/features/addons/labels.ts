@@ -19,11 +19,15 @@ export const FEATURE_LABELS: Record<string, string> = {
   custom_branding: 'Custom branding',
   service_booking: 'Services and bookings',
   reviews: 'Reviews',
+  comments: 'Comments',
 };
 
 export const LIMIT_LABELS: Record<string, string> = {
   storage_bytes: 'Storage',
   products: 'Products',
+  connected_channels: 'Channels',
+  agents: 'Team members',
+  fraud_checks: 'Fraud checks a day',
   social_channels: 'Social accounts',
   website_channels: 'Websites',
   workspaces: 'Workspaces',
