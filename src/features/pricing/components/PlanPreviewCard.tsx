@@ -63,8 +63,7 @@ export function PlanPreviewCard({
         {hasOffer && plan.discount ? (
           <>
             {/* The corner offer, as the website draws it. */}
-            <p className="absolute right-3 top-5 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full py-1 pl-2.5 pr-1 text-[10.5px] font-bold uppercase tracking-[.06em] text-white" style={{ backgroundColor: BRAND }}>
-              <Sparkles aria-hidden className="size-3 shrink-0" />
+            <p className="absolute right-3 top-5 flex max-w-[calc(100%-5rem)] items-center gap-1.5 rounded-full py-1 pl-3 pr-1 text-[10.5px] font-bold uppercase tracking-[.06em] text-white" style={{ backgroundColor: BRAND }}>
               <span className="truncate">{plan.discount.label || 'Special offer'}</span>
               <span className="shrink-0 rounded-full bg-white px-1.5 py-0.5 tabular-nums" style={{ color: BRAND }}>{plan.discount.percent}% off</span>
             </p>
