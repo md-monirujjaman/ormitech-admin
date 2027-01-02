@@ -167,13 +167,13 @@ export function PlanForm({
         <p className="text-xs text-muted-foreground">Up to 16 points. The card grows to fit, and the other cards in the row grow with it so they stay the same height.</p>
       </Section>
 
-      <Section title="Discount" hint="Shows the old price struck through with a badge. It turns itself off after the end date.">
+      <Section title="Discount" hint="Shows an offer badge in the corner of the plan card and the old price struck through. Payment uses the lower price. It turns itself off after the end date.">
         <div className="grid gap-4 sm:grid-cols-3">
           <Field label="Percent off" htmlFor="discount-percent" hint="0 = no discount.">
             <Input id="discount-percent" type="number" min={0} max={90} step="1" value={draft.discountPercent} disabled={disabled} onChange={(e) => set('discountPercent', e.target.value)} />
           </Field>
-          <Field label="Badge text" htmlFor="discount-label" hint="Empty shows “Save X%”.">
-            <Input id="discount-label" value={draft.discountLabel} maxLength={40} placeholder="Launch offer" disabled={disabled} onChange={(e) => set('discountLabel', e.target.value)} />
+          <Field label="Badge text" htmlFor="discount-label" hint="Shown before “X% off”. Empty shows “Special offer”.">
+            <Input id="discount-label" value={draft.discountLabel} maxLength={40} placeholder="Special offer" disabled={disabled} onChange={(e) => set('discountLabel', e.target.value)} />
           </Field>
           <Field label="Last day (optional)" htmlFor="discount-ends" hint="Empty = no end date.">
             <Input id="discount-ends" type="date" value={draft.discountEndsAt} disabled={disabled} onChange={(e) => set('discountEndsAt', e.target.value)} />
