@@ -79,7 +79,9 @@ export default function CreditPacksPage() {
   };
 
   const confirmOrder = (order: CreditOrder) => {
-    const note = window.prompt(`Add ${order.credits.replace(/\.?0+$/, '')} credits to ${order.workspace}? Write what you checked (for example the transaction ID):`, order.customerReference ?? '');
+    // An add-on order holds no credit: confirming it turns the add-ons on.
+    const what = Number(order.credits) > 0 ? `Add ${order.credits.replace(/\.?0+$/, '')} credits to ${order.workspace}?` : `Confirm ${order.packName} for ${order.workspace}, ${order.amount} ${order.currency}?`;
+    const note = window.prompt(`${what} Write what you checked (for example the transaction ID):`, order.customerReference ?? '');
     if (note && note.trim().length >= 3) void run(settle.mutateAsync({ id: order.id, note: note.trim() }));
   };
 
@@ -206,7 +208,7 @@ export default function CreditPacksPage() {
                   </TableCell>
                   <TableCell>
                     {order.packName}
-                    <span className="block text-xs text-muted-foreground">{order.credits.replace(/\.?0+$/, '')} credits</span>
+                    {Number(order.credits) > 0 && <span className="block text-xs text-muted-foreground">{order.credits.replace(/\.?0+$/, '')} credits</span>}
                   </TableCell>
                   <TableCell>
                     {order.amount} {order.currency}
